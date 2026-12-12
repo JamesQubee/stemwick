@@ -96,8 +96,11 @@ String slotLabel(BuildContext context, DeliverySlot slot) {
   return '$day, ${t.slotHours(slot.from, slot.to)}';
 }
 
-String dayLabel(BuildContext context, DateTime day, {bool weekday = false}) =>
-    DateFormat(weekday ? 'EEEE, d MMMM' : 'd MMMM', context.lang).format(day);
+/// 14 December, or with the weekday as a heading: Monday, 14 December. Russian weekdays come in lower case.
+String dayLabel(BuildContext context, DateTime day, {bool weekday = false}) {
+  final text = DateFormat(weekday ? 'EEEE, d MMMM' : 'd MMMM', context.lang).format(day);
+  return text[0].toUpperCase() + text.substring(1);
+}
 
 String timeLabel(BuildContext context, DateTime at, {bool seconds = false}) =>
     DateFormat(seconds ? 'HH:mm:ss' : 'HH:mm', context.lang).format(at);

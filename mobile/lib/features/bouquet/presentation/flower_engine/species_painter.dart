@@ -40,6 +40,15 @@ double _noise(int seed, int i) {
   return v - v.floorToDouble();
 }
 
+/// How wide a head is at [bloom], as a share of the open one. Two stills of one flower fade into each
+/// other without a ghost around them only when both are drawn at the same width.
+double headSpread(Species species, double bloom) => switch (species) {
+  Species.peony => lerp(.5, 1, _ease(bloom * 1.42)),
+  Species.anemone => lerp(.46, 1, _ease(bloom * 1.35)),
+  Species.chamomile => lerp(.4, 1, _ease(bloom * 1.3)),
+  _ => 1,
+};
+
 /// Draws a flower head in unit space: the centre is the origin, an open head has a radius of about 1,
 /// and the stem leaves downwards. [bloom] runs from 0 (bud) to 1 (fully open).
 void paintHead(Canvas canvas, Species species, Variety v, double bloom, {int seed = 1}) {

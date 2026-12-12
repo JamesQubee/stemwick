@@ -421,27 +421,31 @@ class BouquetPainter extends CustomPainter {
     var mix = at - lower;
     ui.Image? still(int frame) => cache.head(b.spec.species, b.spec.variety, b.spec.seed, frame, pixels);
     var base = still(lower);
+    var shown = lower;
     if (base == null) {
       // Not made yet: the closest still that exists stands in for a frame or two.
       for (var d = 1; d < SpriteCache.frames && base == null; d++) {
-        base = (lower - d >= 0 ? still(lower - d) : null) ?? (lower + d < SpriteCache.frames ? still(lower + d) : null);
+        if (lower - d >= 0) base = still(shown = lower - d);
+        if (base == null && lower + d < SpriteCache.frames) base = still(shown = lower + d);
       }
       mix = 0;
       if (base == null) return;
     }
     const e = SpriteCache.extent;
-    void draw(ui.Image img, double alpha) => canvas.drawImageRect(
+    double spread(double frame) => headSpread(b.spec.species, frame / (SpriteCache.frames - 1));
+    final now = spread(at);
+    void draw(ui.Image img, int frame, double alpha) => canvas.drawImageRect(
       img,
       Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
-      const Rect.fromLTRB(-e, -e, e, e),
+      Rect.fromCircle(center: Offset.zero, radius: e * now / spread(frame.toDouble())),
       Paint()
         ..filterQuality = FilterQuality.medium
         ..color = Color.from(alpha: clampUnit(alpha * b.alpha), red: 0, green: 0, blue: 0),
     );
-    draw(base, 1);
+    draw(base, shown, 1);
     if (mix > .02 && lower + 1 < SpriteCache.frames) {
       final next = still(lower + 1);
-      if (next != null) draw(next, mix);
+      if (next != null) draw(next, lower + 1, mix);
     }
   }
 
