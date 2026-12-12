@@ -83,12 +83,7 @@ Color shade(Color c, double amount, {double saturate = 0, double hue = 0}) {
   if (s == 0) return Color.from(alpha: c.a, red: l, green: l, blue: l);
   final q = l < .5 ? l * (1 + s) : l + s - l * s;
   final p = 2 * l - q;
-  return Color.from(
-    alpha: c.a,
-    red: channel(p, q, h + 1 / 3),
-    green: channel(p, q, h),
-    blue: channel(p, q, h - 1 / 3),
-  );
+  return Color.from(alpha: c.a, red: channel(p, q, h + 1 / 3), green: channel(p, q, h), blue: channel(p, q, h - 1 / 3));
 }
 
 /// Builds a smooth outline by sampling the width profile on both sides and joining the samples with

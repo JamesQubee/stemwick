@@ -32,7 +32,7 @@ describe("over HTTP", () => {
     const call = await visitor();
     const order = (await call("POST", "/orders", bouquet)).body;
     expect(order).toMatchObject({ amount: 2840, status: "open", payments: [] });
-    const methods = (await call("GET", `/orders/${order.id}/methods`)).body;
+    const methods = (await call("GET", "/methods?region=EU&kind=shop")).body;
     expect(methods.map((m: any) => m.method)).toEqual(["apple_pay", "google_pay", "card", "ideal", "bancontact", "klarna"]);
     const key = { "idempotency-key": shop.key() };
     const payment = (await call("POST", `/orders/${order.id}/pay`, { method: "card" }, key)).body;

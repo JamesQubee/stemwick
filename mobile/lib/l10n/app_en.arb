@@ -1,0 +1,647 @@
+{
+  "@@locale": "en",
+  "navBouquet": "Bouquet",
+  "navWeekly": "Weekly",
+  "navClasses": "Classes",
+  "navOrders": "Orders",
+  "lab": "Payment lab",
+  "language": "Language",
+  "close": "Close",
+  "back": "Back",
+  "retry": "Try again",
+  "cancel": "Cancel",
+  "offlineTitle": "No connection",
+  "offlineBody": "The shop does not answer. Check the connection and try again.",
+  "loading": "Loading",
+  "regionEu": "Europe",
+  "regionUs": "USA",
+  "regionRu": "Russia",
+  "regionVn": "Vietnam",
+  "regionTitle": "Where are you paying from?",
+  "regionHint": "Currency and ways to pay depend on the country.",
+  "stemPeony": "Peony",
+  "stemTulip": "Tulip",
+  "stemAnemone": "Anemone",
+  "stemChamomile": "Chamomile",
+  "stemLavender": "Lavender",
+  "stemEucalyptus": "Eucalyptus",
+  "presetGarden": "Garden",
+  "presetNoon": "Noon",
+  "presetDusk": "Dusk",
+  "presetMeadow": "Meadow",
+  "addStem": "Add: {name}, {price}",
+  "@addStem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "removeStem": "Remove: {name}",
+  "@removeStem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stemCount": "{n, plural, =0{The vase is empty} =1{1 stem} other{{n} stems}}",
+  "@stemCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "builderHint": "Tap a flower or drag it into the vase",
+  "builderFull": "The vase is full",
+  "withDelivery": "with wrapping and delivery",
+  "toCheckout": "Checkout",
+  "checkoutTitle": "Your order",
+  "lineWrap": "Wrapping",
+  "lineDelivery": "Delivery",
+  "linePlanS": "Weekly flowers, small",
+  "linePlanM": "Weekly flowers, medium",
+  "linePlanL": "Weekly flowers, large",
+  "total": "Total",
+  "whenTitle": "When to deliver",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "slotHours": "{from}:00–{to}:00",
+  "@slotHours": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "noteTitle": "Card",
+  "noteHint": "Text for the card, if you like",
+  "paperTitle": "Paper",
+  "ribbonTitle": "Ribbon",
+  "paperKraft": "Kraft",
+  "paperIvory": "Ivory",
+  "paperSage": "Sage",
+  "paperNight": "Night blue",
+  "ribbonRaspberry": "Raspberry",
+  "ribbonHoney": "Honey",
+  "ribbonIris": "Iris",
+  "ribbonLinen": "Linen",
+  "payTitle": "How to pay",
+  "methodCard": "Bank card",
+  "methodIdeal": "iDEAL",
+  "methodBancontact": "Bancontact",
+  "methodKlarna": "Klarna, pay later",
+  "methodSbp": "SBP, bank transfer by QR",
+  "methodVietqr": "VietQR, bank transfer",
+  "tagTest": "test mode",
+  "tagSimulator": "simulator",
+  "payAmount": "Pay {price}",
+  "@payAmount": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "holdAmount": "Hold {price}",
+  "@holdAmount": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "priceChanged": "The price has changed to {price}. Please check the order again.",
+  "@priceChanged": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "orderNumber": "Order SW-{n}",
+  "@orderNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "startingTitle": "Opening the payment",
+  "startingRetry": "Connection lost. Asking again, attempt {n}. You will not be charged twice.",
+  "@startingRetry": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "waitingTitle": "Waiting for the payment",
+  "waitingClosed": "The payment window is closed. The order is kept, you can go on at any time.",
+  "continuePayment": "Continue",
+  "otherMethod": "Another way to pay",
+  "confirmingTitle": "Checking with the bank",
+  "confirmingBody": "This usually takes a few seconds.",
+  "confirmingOffline": "No connection. The payment is safe, we keep asking.",
+  "paidTitle": "Paid. Wrapping your bouquet",
+  "paidBody": "We deliver {when}.",
+  "@paidBody": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "authorizedTitle": "The seat is yours",
+  "authorizedBody": "{price} is held on your card, not charged. Cancel at least 24 hours before and the bank releases it.",
+  "@authorizedBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "depositPaidBody": "The deposit of {price} is paid. Cancel at least 24 hours before and it comes back.",
+  "@depositPaidBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "planPaidTitle": "The first bouquet is paid",
+  "planPaidBody": "The next charge is in your subscription.",
+  "failedTitle": "The payment did not go through",
+  "failedBody": "No money was taken. The bouquet is kept.",
+  "declineGeneric": "The bank refused the card without a reason. Another card usually helps.",
+  "declineFunds": "There is not enough money on the account.",
+  "declineExpired": "The card has expired.",
+  "declineCvc": "The security code is wrong.",
+  "declineAuth": "The bank could not confirm that it is you.",
+  "tryAgain": "Pay again",
+  "expiredTitle": "The code has expired",
+  "expiredBody": "Nothing was charged. Get a new code to go on.",
+  "canceledTitle": "This attempt is closed",
+  "canceledBody": "The order is still open, choose a way to pay.",
+  "surplusTitle": "This payment came too late, so we returned it",
+  "surplusBody": "{price} went back to where it came from.",
+  "@surplusBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "brokenTitle": "We do not know the result yet",
+  "brokenBody": "The connection is too weak. Do not pay again: continue when it is back, and we will find this payment.",
+  "refusedTitle": "This order cannot be paid",
+  "refusedClosed": "It is already paid or canceled.",
+  "refusedOther": "The payment company refused the request ({code}).",
+  "@refusedOther": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "returnedTitle": "The money is on its way back",
+  "returnedPartTitle": "Part of the money is on its way back",
+  "returnedBody": "{price} of {total} returned.",
+  "@returnedBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingCanceledTitle": "The booking is canceled",
+  "bookingCanceledBody": "The deposit is released.",
+  "qrTitle": "Scan with your bank app",
+  "qrPhone": "Point a phone camera at the code: a pretend bank opens, and the bouquet here reacts to it.",
+  "qrSame": "Paying from this phone?",
+  "qrOpen": "Open the demo bank",
+  "qrLeft": "Valid for {time}",
+  "@qrLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "qrCopy": "Copy the code",
+  "qrCopied": "Copied",
+  "simTitle": "Card stand-in",
+  "simBody": "No Stripe key is set on this server, so a simulator takes its place. Choose how the bank answers.",
+  "simGood": "The bank approves",
+  "simDeclined": "The bank refuses",
+  "simChallenge": "The bank asks to confirm",
+  "simCode": "Enter the code from the text message: 1 2 3 4",
+  "simConfirm": "Confirm",
+  "secureTitle": "3-D Secure",
+  "testCards": "Stripe test cards",
+  "testCardsHint": "Any date in the future, any code.",
+  "receipt": "Receipt",
+  "refundTitle": "Is something wrong with the flowers?",
+  "refundBody": "Choose the stem that arrived damaged. The money for it goes back at once.",
+  "refundOne": "Return {price}",
+  "@refundOne": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "refundAll": "Return the whole order",
+  "refundDone": "{price} returned",
+  "@refundDone": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "historyTitle": "What happened",
+  "ordersTitle": "Orders",
+  "ordersEmptyTitle": "No orders yet",
+  "ordersEmptyBody": "Put a bouquet together, and it will appear here with its whole payment history.",
+  "ordersEmptyAction": "To the vase",
+  "statusOpen": "Not paid",
+  "statusConfirmed": "Paid",
+  "statusHeld": "Deposit held",
+  "statusPart": "Partly returned",
+  "statusRefunded": "Returned",
+  "statusCanceled": "Canceled",
+  "plansTitle": "Flowers every week",
+  "plansBody": "The florist chooses what is best this week. Skip, pause or stop at any time.",
+  "planS": "Small",
+  "planM": "Medium",
+  "planL": "Large",
+  "planStems": "{n, plural, =1{1 stem} other{{n} stems}}",
+  "@planStems": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "howOften": "How often",
+  "every1": "Every week",
+  "every2": "Every 2 weeks",
+  "every4": "Every 4 weeks",
+  "planPrice": "{price} per delivery",
+  "@planPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "subscribe": "Subscribe for {price}",
+  "@subscribe": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "plansNotHere": "Subscriptions need a card that can be charged again. SBP and VietQR cannot do that, so plans are sold in euros and dollars.",
+  "showInEuro": "Show prices in euros",
+  "planActive": "Active",
+  "planPastDue": "Payment overdue",
+  "planPaused": "Paused",
+  "planCanceled": "Canceled",
+  "planIncomplete": "Waiting for the first payment",
+  "planNext": "Next bouquet and charge",
+  "planCard": "Card",
+  "planSkip": "Skip the next one",
+  "planSkipped": "Next one skipped",
+  "planPause": "Pause",
+  "planResume": "Resume",
+  "planCancel": "Cancel the subscription",
+  "planCancelSure": "Cancel the subscription? Nothing more will be charged.",
+  "planCancelYes": "Yes, cancel",
+  "planKeep": "Keep it",
+  "graceTitle": "The card did not work, the flowers still come",
+  "graceBody": "We could not charge {price}. Pay with another card, and the subscription goes on as before.",
+  "@graceBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "gracePay": "Pay {price} with another card",
+  "@gracePay": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "bills": "Charges",
+  "billPaid": "paid",
+  "billFailed": "failed",
+  "planLabTitle": "Time machine",
+  "planLabBody": "This subscription runs on a Stripe test clock. Move it to the next charge and see what happens.",
+  "planLabSim": "This subscription runs on the simulator's clock. Move it to the next charge and see what happens.",
+  "planJump": "Go to the next charge",
+  "planBreakCard": "Break the card",
+  "planCardBroken": "The next charge will fail",
+  "planOpen": "To my subscription",
+  "planBusy": "The clock is moving",
+  "newPlan": "New subscription",
+  "classesTitle": "Learn at our table",
+  "classesBody": "Pick a seat. It is kept for you for 10 minutes while you pay.",
+  "classSpring": "A spring bouquet",
+  "classTable": "Flowers for the table",
+  "classWreath": "A wreath for the door",
+  "classAboutSpring": "Two hours, eight guests, a bouquet to take home",
+  "classAboutTable": "An hour and a half, six guests, a low arrangement",
+  "classAboutWreath": "Two and a half hours, eight guests, dried flowers",
+  "seatsLeft": "{n, plural, =0{no seats left} =1{1 seat left} other{{n} seats left}}",
+  "@seatsLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "seatFree": "Seat {n}, free",
+  "@seatFree": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "seatTaken": "Seat {n}, taken by {name}",
+  "@seatTaken": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "seatMine": "Seat {n}, yours",
+  "@seatMine": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "seatHeld": "Seat {n}, someone is paying for it",
+  "@seatHeld": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "seatPick": "Choose a free seat at the table",
+  "seatKept": "Seat {n} is kept for you for {time}",
+  "@seatKept": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "seatLost": "The time is over, and the seat is free again",
+  "seatTakenNow": "Someone was faster. Choose another seat.",
+  "deposit": "Deposit",
+  "fullPrice": "{price} is paid at the class",
+  "@fullPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "depositHold": "Hold the deposit of {price}",
+  "@depositHold": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "depositPay": "Pay the deposit of {price}",
+  "@depositPay": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "bookedSeat": "Your seat: {n}",
+  "@bookedSeat": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelBooking": "Cancel the booking",
+  "depositBack": "Booking canceled, the deposit is released",
+  "depositKept": "Booking canceled less than 24 hours before, the deposit is kept",
+  "labTitle": "Payment lab",
+  "labIntro": "Break the payment and watch the three numbers. They must always agree.",
+  "labOrders": "orders paid",
+  "labCharges": "charges",
+  "labDifference": "difference",
+  "labScenarios": "Accidents",
+  "labPlayAll": "Play all 11",
+  "labPlaying": "{i} of {n}",
+  "@labPlaying": {
+    "placeholders": {
+      "i": {
+        "type": "int"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "labPlay": "Play",
+  "labPassed": "Passed",
+  "labFailed": "Not passed",
+  "labRunning": "Running",
+  "labFeed": "What the server sees",
+  "labFeedEmpty": "Every step of a payment appears here: requests, answers of the bank, webhooks.",
+  "labFaults": "Break your own next payment",
+  "faultDrop": "Lose the answer to \"Pay\"",
+  "faultDelay": "Delay the webhook by 8 s",
+  "faultRepeat": "Send the webhook 5 times",
+  "faultLose": "Lose the webhook",
+  "faultArmed": "Armed. Now pay for something.",
+  "labBooks": "Shop {shop} · ledger {ledger} · bank {bank}",
+  "@labBooks": {
+    "placeholders": {
+      "shop": {
+        "type": "String"
+      },
+      "ledger": {
+        "type": "String"
+      },
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "scLostAnswer": "The answer got lost",
+  "scLostAnswerD": "The server took the request, but the phone never heard back and asks again.",
+  "scThreeDs": "The bank's window was closed",
+  "scThreeDsD": "The customer closes 3-D Secure and pays on the second try.",
+  "scDeclined": "Card refused, then paid",
+  "scDeclinedD": "The bouquet survives the refusal, another card pays for it.",
+  "scKilled": "The app was killed while paying",
+  "scKilledD": "The webhook is lost as well. The app finds the result on its next start.",
+  "scLate": "The webhook is late",
+  "scLateD": "The server asks the bank itself, the late message changes nothing.",
+  "scStorm": "A storm of webhooks",
+  "scStormD": "Each one comes five times, then all again in reverse order.",
+  "scPrice": "A changed price in the request",
+  "scPriceD": "Nine peonies for 1 euro: the server refuses.",
+  "scSeat": "Two people, one seat",
+  "scSeatD": "Twenty clicks at the same moment, exactly one gets the seat.",
+  "scRenewal": "The renewal failed",
+  "scRenewalD": "A week passes, the card fails, a new card repairs the subscription.",
+  "scExpired": "Paid after the code expired",
+  "scExpiredD": "The money comes too late and goes back on its own.",
+  "scPartial": "Part of the order returned",
+  "scPartialD": "Two quick taps on \"Return\" give the money back once.",
+  "srcApp": "app",
+  "srcServer": "server",
+  "srcProvider": "payment company",
+  "srcWebhook": "webhook",
+  "srcLab": "lab",
+  "evOrderCreated": "Order created for {price}",
+  "@evOrderCreated": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "evPaymentStarted": "Payment started: {method}",
+  "@evPaymentStarted": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "evRequestRepeated": "The same request again, the same payment returned",
+  "evPaymentOpened": "Payment opened at the payment company",
+  "evPaymentRefused": "The payment company refused",
+  "evWebhookReceived": "Message received: {event}",
+  "@evWebhookReceived": {
+    "placeholders": {
+      "event": {
+        "type": "String"
+      }
+    }
+  },
+  "evWebhookRepeated": "The same message, copy {n}. Skipped",
+  "@evWebhookRepeated": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "evWebhookDelayed": "The message is held back for {s} s",
+  "@evWebhookDelayed": {
+    "placeholders": {
+      "s": {
+        "type": "int"
+      }
+    }
+  },
+  "evWebhookLost": "The message got lost",
+  "evWebhookProcessed": "Message processed",
+  "evNothingNew": "Message processed, nothing new in it",
+  "evProviderAsked": "The server asked the bank itself",
+  "evAnswerLost": "The answer never reached the phone",
+  "evAppKilled": "The app was killed",
+  "evPaymentClosed": "The attempt is closed",
+  "evRefundAsked": "Refund requested: {price}",
+  "@evRefundAsked": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "evRefundDone": "Returned: {price}",
+  "@evRefundDone": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "evSurplusReturned": "Extra payment returned on its own",
+  "evDepositReleased": "Deposit released",
+  "evDepositTaken": "Deposit charged",
+  "evPlanChanged": "Subscription: {from} → {to}",
+  "@evPlanChanged": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "evPlanRenewed": "Renewal charged: {price}",
+  "@evPlanRenewed": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "evPlanFailed": "Renewal failed: {price}",
+  "@evPlanFailed": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "evClockMoved": "The clock was moved a week ahead",
+  "evPlanSkip": "The customer skipped a delivery",
+  "evPlanPause": "The customer paused the subscription",
+  "evPlanResume": "The customer resumed the subscription",
+  "evPlanCancel": "The customer canceled the subscription",
+  "stCreated": "open",
+  "stAction": "waits for the customer",
+  "stProcessing": "in progress",
+  "stAuthorized": "held",
+  "stPaid": "paid",
+  "stPartRefunded": "partly returned",
+  "stRefunded": "returned",
+  "stFailed": "refused",
+  "stCanceled": "closed",
+  "stExpired": "expired",
+  "aboutDemo": "Demo. No real money: Stripe in test mode, SBP and VietQR on simulators."
+}

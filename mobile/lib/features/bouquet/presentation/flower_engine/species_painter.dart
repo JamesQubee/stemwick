@@ -212,11 +212,12 @@ void _anemone(Canvas canvas, Variety v, double bloom, int seed) {
     Offset.zero,
     .165,
     Paint()
-      ..shader = Gradient.radial(const Offset(-.05, -.06), .2, [
-        shade(v.accent, .2, saturate: -.1),
-        v.accent,
-        shade(v.accent, -.05),
-      ], const [0, .55, 1]),
+      ..shader = Gradient.radial(
+        const Offset(-.05, -.06),
+        .2,
+        [shade(v.accent, .2, saturate: -.1), v.accent, shade(v.accent, -.05)],
+        const [0, .55, 1],
+      ),
   );
   for (var i = 0; i < 26; i++) {
     final a = i * 2.39996, r = .03 * math.sqrt(i.toDouble());
@@ -262,21 +263,23 @@ void _chamomile(Canvas canvas, Variety v, double bloom, int seed) {
     const Offset(0, .02),
     r * 1.16,
     Paint()
-      ..shader = Gradient.radial(const Offset(0, .02), r * 1.16, const [
-        Color(0x77301800),
-        Color(0x77301800),
-        Color(0x00301800),
-      ], const [0, .8, 1]),
+      ..shader = Gradient.radial(
+        const Offset(0, .02),
+        r * 1.16,
+        const [Color(0x77301800), Color(0x77301800), Color(0x00301800)],
+        const [0, .8, 1],
+      ),
   );
   canvas.drawCircle(
     Offset.zero,
     r,
     Paint()
-      ..shader = Gradient.radial(const Offset(-.08, -.1), r * 1.25, [
-        shade(v.accent, .14),
-        v.accent,
-        shade(v.accent, -.2, saturate: .1, hue: -.02),
-      ], const [0, .5, 1]),
+      ..shader = Gradient.radial(
+        const Offset(-.08, -.1),
+        r * 1.25,
+        [shade(v.accent, .14), v.accent, shade(v.accent, -.2, saturate: .1, hue: -.02)],
+        const [0, .5, 1],
+      ),
   );
   for (var i = 0; i < 90; i++) {
     final a = i * 2.39996, d = r * .96 * math.sqrt(i / 90);

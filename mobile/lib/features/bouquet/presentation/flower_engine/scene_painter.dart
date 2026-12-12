@@ -44,13 +44,7 @@ class SpriteCache {
       c.scale(h * .9);
       paintPetal(
         c,
-        PetalShape(
-          length: 1,
-          width: tulip ? .22 : .44,
-          belly: .42,
-          roundness: .85,
-          bend: right ? .12 : -.12,
-        ),
+        PetalShape(length: 1, width: tulip ? .22 : .44, belly: .42, roundness: .85, bend: right ? .12 : -.12),
         const PetalPaint(
           core: Color(0xFF1F4A2B),
           body: Color(0xFF3F7A42),
@@ -137,14 +131,18 @@ class BouquetPainter extends CustomPainter {
   final double? unit;
   final double pixelRatio;
 
-  static double unitFor(Size size) => math.min(size.width / 3.3, size.height / 4.15);
+  static double unitFor(Size size) => math.min(size.width / 3.1, size.height / 4.15);
+
+  /// Where a point of the widget lies in the scene.
+  static Offset toScene(Offset p, Size size, double zoom, {double mouthY = .7}) =>
+      (p - originFor(size, mouthY)) / (unitFor(size) * zoom);
 
   static Offset originFor(Size size, double mouthY) => Offset(size.width / 2, size.height * mouthY);
 
   @override
   void paint(Canvas canvas, Size size) {
     cache.beginPaint();
-    final u = unit ?? unitFor(size);
+    final u = (unit ?? unitFor(size)) * scene.zoom;
     final o = originFor(size, mouthY);
     canvas.save();
     canvas.translate(o.dx, o.dy);
@@ -225,11 +223,16 @@ class BouquetPainter extends CustomPainter {
     canvas.drawPath(
       _vaseShape(),
       Paint()
-        ..shader = ui.Gradient.linear(const Offset(-.46, 0), const Offset(.46, 0), [
-          style.glass.withValues(alpha: .2 * a),
-          style.glass.withValues(alpha: .05 * a),
-          style.glass.withValues(alpha: .13 * a),
-        ], const [0, .5, 1]),
+        ..shader = ui.Gradient.linear(
+          const Offset(-.46, 0),
+          const Offset(.46, 0),
+          [
+            style.glass.withValues(alpha: .2 * a),
+            style.glass.withValues(alpha: .05 * a),
+            style.glass.withValues(alpha: .13 * a),
+          ],
+          const [0, .5, 1],
+        ),
     );
     canvas.save();
     canvas.clipPath(_vaseShape(.035));
@@ -371,10 +374,20 @@ class BouquetPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// Where the stem ends: just under the head.
+  /// Line flowers and tulips follow the direction of their stem.
+  double _turn(StemBody b) => switch (b.spec.species) {
+    Species.lavender || Species.eucalyptus => math.atan2(b.pos.dx, -b.pos.dy) * .95 + b.lean * .6,
+    Species.tulip => math.atan2(b.pos.dx, -b.pos.dy) * .8 + b.lean,
+    _ => 0,
+  };
+
+  /// Where the stem ends: inside the lower end of the head, however the head is turned.
   Offset _neck(StemBody b) {
-    if (isLine(b.spec.species)) return b.pos + const Offset(0, .3);
-    return b.pos + Offset(b.pos.dx * -.05, headRadius(b.spec.species) * .4);
+    final r = headRadius(b.spec.species);
+    final reach = isLine(b.spec.species) ? r * 1.3 : r * .5;
+    final a = _turn(b);
+    if (a == 0) return b.pos + Offset(b.pos.dx * -.05, reach);
+    return b.pos + Offset(-math.sin(a) * reach, math.cos(a) * reach);
   }
 
   void _heads(Canvas canvas, double u) {
@@ -383,11 +396,8 @@ class BouquetPainter extends CustomPainter {
       final r = headRadius(s);
       canvas.save();
       canvas.translate(b.pos.dx, b.pos.dy);
-      if (isLine(s)) {
-        // Line flowers follow the direction of their stem.
-        canvas.rotate(math.atan2(b.pos.dx, -b.pos.dy) * .95 + b.lean * .6);
-      } else if (s == Species.tulip) {
-        canvas.rotate(math.atan2(b.pos.dx, -b.pos.dy) * .8 + b.lean);
+      if (isLine(s) || s == Species.tulip) {
+        canvas.rotate(_turn(b));
       } else {
         // Open heads turn outwards: squash them along the direction they face.
         final out = Offset(b.pos.dx, (b.pos.dy + 1.5) * .9);
@@ -397,7 +407,8 @@ class BouquetPainter extends CustomPainter {
         canvas.scale(1 - .24 * d, 1);
         canvas.rotate(-a + b.lean * .8 + (b.spec.seed % 7 - 3) * .09);
       }
-      final pop = 1 + math.sin(clampUnit((b.age - .2) / .9) * math.pi) * .07;
+      final breath = scene.mood == BouquetMood.breathing && isLine(s) ? math.sin(scene.time * 3.2) * .02 : 0.0;
+      final pop = 1 + math.sin(clampUnit((b.age - .2) / .9) * math.pi) * .07 + breath;
       canvas.scale(r * pop);
       _bloom(canvas, b, r * u * SpriteCache.extent * 2 * pixelRatio);
       canvas.restore();
@@ -436,8 +447,12 @@ class BouquetPainter extends CustomPainter {
 
   // --- wrapping paper -------------------------------------------------------------------------------
 
+  /// Paper is cut to the bouquet: a single flower gets a narrow cone.
+  double get _cut => (scene.girth / 1.25).clamp(.55, 1.2);
+
   void _paperBack(Canvas canvas, double t) {
-    final w = lerp(.2, 1.32, t), top = lerp(.2, -1.5, t);
+    final g = _cut;
+    final w = lerp(.2, 1.3 * g, t), top = lerp(.2, -.62 - .84 * g, t);
     final path = Path()
       ..moveTo(-.12, .62)
       ..lineTo(-w, top + .2)
@@ -448,16 +463,18 @@ class BouquetPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..shader = ui.Gradient.linear(Offset(-w, top), const Offset(.4, .7), [
-          shade(style.paper, -.06),
-          style.paperShade,
-          shade(style.paperShade, -.1),
-        ], const [0, .55, 1]),
+        ..shader = ui.Gradient.linear(
+          Offset(-w, top),
+          const Offset(.4, .7),
+          [shade(style.paper, -.06), style.paperShade, shade(style.paperShade, -.1)],
+          const [0, .55, 1],
+        ),
     );
   }
 
   void _paperFront(Canvas canvas, double t) {
-    final w = lerp(.16, 1.18, t), top = lerp(.4, -.82, t);
+    final g = _cut;
+    final w = lerp(.16, 1.16 * g, t), top = lerp(.4, -.3 - .5 * g, t);
     Path flap(double s) => Path()
       ..moveTo(-s * .1, .66)
       ..quadraticBezierTo(s * w * .5, .1, s * w, top)
@@ -472,10 +489,7 @@ class BouquetPainter extends CustomPainter {
           Paint()..color = Color.from(alpha: .1 * t, red: .1, green: .04, blue: 0),
         );
       }
-      canvas.drawPath(
-        p,
-        Paint()..shader = ui.Gradient.linear(Offset(s * w, top), Offset(-s * .2, .6), [a, b]),
-      );
+      canvas.drawPath(p, Paint()..shader = ui.Gradient.linear(Offset(s * w, top), Offset(-s * .2, .6), [a, b]));
       canvas.drawPath(
         p,
         Paint()
@@ -495,11 +509,12 @@ class BouquetPainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(band, const Radius.circular(.05)),
       Paint()
-        ..shader = ui.Gradient.linear(band.centerLeft, band.centerRight, [
-          shade(style.ribbon, -.1),
-          shade(style.ribbon, .08),
-          shade(style.ribbon, -.12),
-        ], const [0, .4, 1]),
+        ..shader = ui.Gradient.linear(
+          band.centerLeft,
+          band.centerRight,
+          [shade(style.ribbon, -.1), shade(style.ribbon, .08), shade(style.ribbon, -.12)],
+          const [0, .4, 1],
+        ),
     );
     for (final s in const [-1.0, 1.0]) {
       canvas.save();
@@ -555,7 +570,10 @@ class BouquetPainter extends CustomPainter {
       canvas.rotate(p.spin);
       canvas.scale(1, .55 + .45 * math.sin(p.age * 3.4 + p.seed).abs());
       canvas.drawPath(
-        petalPath(PetalShape(length: p.size, width: p.size * .8, belly: .64, roundness: .5), seed: p.seed),
+        petalPath(
+          PetalShape(length: p.size, width: p.size * .8, belly: .64, roundness: .5),
+          seed: p.seed,
+        ),
         Paint()
           ..shader = ui.Gradient.linear(Offset.zero, Offset(0, -p.size), [
             shade(p.color, -.12).withValues(alpha: fade),

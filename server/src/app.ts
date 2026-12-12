@@ -11,7 +11,7 @@ import { audit } from "./lab/audit.ts";
 import { arm, dropsResponse } from "./lab/faults.ts";
 import { lastRuns, scenarios, startRun, stepRun } from "./lab/scenarios.ts";
 import { addressOf, limit } from "./limits.ts";
-import { createOrder, orderSchema } from "./orders.ts";
+import { createOrder, orderSchema, regionSchema } from "./orders.ts";
 import { drain, receive } from "./payments/inbox.ts";
 import { currencyOf, methodsFor } from "./payments/methods.ts";
 import { refundPayment } from "./payments/refund.ts";
@@ -71,6 +71,12 @@ export function makeApp(ctx: Context) {
         prices: Object.fromEntries(prices.filter((p) => p.item_id === i.id).map((p) => [p.currency, p.amount])),
       })),
     );
+  });
+
+  api.get("/methods", (c) => {
+    const { region, kind } = z.object({ region: regionSchema, kind: z.enum(["shop", "plan", "class"]) }).parse(c.req.query());
+    const simulated = (provider: ProviderName) => provider !== "stripe" || ctx.stripeSimulated;
+    return c.json(methodsFor(region, kind).map((o) => ({ method: o.method, hold: kind === "class" && o.hold, simulated: simulated(o.provider) })));
   });
 
   api.post("/session", async (c) => {
@@ -140,11 +146,6 @@ export function makeApp(ctx: Context) {
       await refresh(ctx, c.var.user, p.id).catch((error) => console.error("refresh", p.id, error));
     }
     return c.json((await orderViews(ctx, [await findOrder(ctx, c.var.user, orderId)]))[0]);
-  });
-
-  api.get("/orders/:id/methods", async (c) => {
-    const order = await findOrder(ctx, c.var.user, id(c));
-    return c.json(methodsFor(order.region, order.kind).map((o) => ({ method: o.method, provider: o.provider, simulated: o.provider !== "stripe" || ctx.stripeSimulated })));
   });
 
   api.post("/orders/:id/pay", async (c) => {
@@ -233,7 +234,10 @@ export function makeApp(ctx: Context) {
 
   // ---- classes
 
-  api.get("/classes", async (c) => c.json(await timetable(ctx, c.var.user)));
+  api.get("/classes", async (c) => {
+    const zone = z.coerce.number().int().min(-720).max(840).optional().parse(c.req.query("zone"));
+    return c.json(await timetable(ctx, c.var.user, zone));
+  });
   api.post("/classes/:id/hold", async (c) => {
     const { seat } = z.object({ seat: z.int().min(1).max(16) }).parse(await c.req.json());
     return c.json({ holdUntil: await holdSeat(ctx, c.var.user, id(c), seat) });

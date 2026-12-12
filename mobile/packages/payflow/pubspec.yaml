@@ -1,0 +1,11 @@
+name: payflow
+description: The app side of a payment - start, window, confirmation, retry and recovery - without Flutter and without a provider.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.3
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

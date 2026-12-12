@@ -7,7 +7,7 @@ import 'petal.dart';
 import 'species_painter.dart';
 
 /// What the payment is doing, as the flowers show it.
-enum BouquetMood { calm, breathing, celebrating, hurt }
+enum BouquetMood { calm, breathing, celebrating, hurt, wrapped }
 
 /// One stem as the scene needs it. [seed] fixes its small irregularities.
 @immutable
@@ -64,12 +64,18 @@ bool isLine(Species s) => s == Species.lavender || s == Species.eucalyptus;
 /// the middle of a dome, small ones fill its edge. Pure function, so it can be tested without a canvas.
 Map<int, (Offset, double)> arrange(List<StemSpec> stems) {
   final out = <int, (Offset, double)>{};
-  final lines = [for (final s in stems) if (isLine(s.species)) s];
-  final blooms = [for (final s in stems) if (!isLine(s.species)) s]
-    ..sort((a, b) {
-      final d = headRadius(b.species).compareTo(headRadius(a.species));
-      return d != 0 ? d : a.id.compareTo(b.id);
-    });
+  final lines = [
+    for (final s in stems)
+      if (isLine(s.species)) s,
+  ];
+  final blooms =
+      [
+        for (final s in stems)
+          if (!isLine(s.species)) s,
+      ]..sort((a, b) {
+        final d = headRadius(b.species).compareTo(headRadius(a.species));
+        return d != 0 ? d : a.id.compareTo(b.id);
+      });
 
   final m = blooms.length;
   final spread = .34 + .2 * math.sqrt(math.max(0, m - 1));
@@ -77,7 +83,7 @@ Map<int, (Offset, double)> arrange(List<StemSpec> stems) {
     final r = m == 1 ? 0.0 : math.sqrt((i + .25) / m);
     final a = i * 2.39996 + .9;
     final x = math.cos(a) * r * spread * 1.18;
-    final y = -1.42 - spread * .42 + math.sin(a) * r * spread * .86;
+    final y = -1.24 - spread * .42 + math.sin(a) * r * spread * .86;
     // Lower heads are nearer to the viewer.
     out[blooms[i].id] = (Offset(x, y), .4 + math.sin(a) * r * .5 + r * .1);
   }
@@ -86,8 +92,8 @@ Map<int, (Offset, double)> arrange(List<StemSpec> stems) {
   for (var i = 0; i < l; i++) {
     // Centre out: 0, +1, -1, +2, -2 ...
     final step = (i + 1) ~/ 2 * (i.isOdd ? 1 : -1);
-    final fan = l == 1 ? .16 : step / math.max(1, l / 2) * .72 + .06;
-    final reach = 2.2 + .12 * math.sqrt(m.toDouble()) - fan.abs() * .22;
+    final fan = l == 1 ? .16 : step / math.max(1, l / 2) * (.3 + .05 * math.min(m, 6)) + .04;
+    final reach = 1.8 + .17 * math.sqrt(m.toDouble()) - fan.abs() * .3;
     out[lines[i].id] = (Offset(math.sin(fan) * reach, -math.cos(fan) * reach + .1), -1 + fan.abs() * .1);
   }
   return out;
@@ -114,6 +120,13 @@ class BouquetScene extends ChangeNotifier {
   double _wrapTarget = 0;
   double glow = 0;
 
+  /// A large bouquet is shown from further away, so that it always fits.
+  double zoom = 1;
+  double _zoomTarget = 1;
+
+  /// Half-width of the bouquet in scene units; the wrapping paper is cut to it.
+  double girth = .5;
+
   BouquetMood mood = BouquetMood.calm;
 
   /// Reduced motion: no breeze, no loose petals; stems still go where they belong.
@@ -135,7 +148,10 @@ class BouquetScene extends ChangeNotifier {
         if (d.distance < 1.2 && b.spec.id != s.id) b.vel += d / (d.distance + .2) * .7;
       }
     }
-    final layout = arrange([for (final b in stems) if (!b.leaving) b.spec]);
+    final layout = arrange([
+      for (final b in stems)
+        if (!b.leaving) b.spec,
+    ]);
     for (final b in stems) {
       final slot = layout[b.spec.id];
       if (slot != null) {
@@ -146,10 +162,29 @@ class BouquetScene extends ChangeNotifier {
       }
     }
     stems.sort((a, b) => a.depth.compareTo(b.depth));
+    var top = 1.0, side = .4;
+    for (final b in stems) {
+      if (b.leaving) continue;
+      final r = headRadius(b.spec.species) * (isLine(b.spec.species) ? 1.35 : 1.0);
+      top = math.max(top, -b.target.dy + r);
+      side = math.max(side, b.target.dx.abs() + r * (isLine(b.spec.species) ? .6 : 1));
+    }
+    _zoomTarget = math.min(1, math.min(2.85 / top, 1.5 / side));
+    girth = side;
     notifyListeners();
   }
 
+  /// The head under a finger, front-most first.
+  StemBody? at(Offset p) {
+    for (final b in stems.reversed) {
+      if (!b.leaving && (b.pos - p).distance < headRadius(b.spec.species) * .95) return b;
+    }
+    return null;
+  }
+
+  /// Skips everything that is still moving: the picture as it will be once all is done.
   void settle() {
+    petals.clear();
     for (final b in stems) {
       b
         ..pos = b.target
@@ -158,12 +193,16 @@ class BouquetScene extends ChangeNotifier {
         ..age = 5;
     }
     wrap = _wrapTarget;
+    zoom = _zoomTarget;
+    notifyListeners();
   }
 
   void setMood(BouquetMood m) {
     if (m == mood) return;
     mood = m;
     switch (m) {
+      case BouquetMood.wrapped:
+        _wrapTarget = 1;
       case BouquetMood.celebrating:
         _wrapTarget = 1;
         _scatter(26, up: true);
@@ -189,7 +228,10 @@ class BouquetScene extends ChangeNotifier {
 
   void _scatter(int n, {bool up = false}) {
     if (still && n > 1) return;
-    final from = [for (final b in stems) if (!isLine(b.spec.species)) b];
+    final from = [
+      for (final b in stems)
+        if (!isLine(b.spec.species)) b,
+    ];
     if (from.isEmpty) return;
     for (var i = 0; i < n; i++) {
       final b = from[_rnd.nextInt(from.length)];
@@ -233,7 +275,7 @@ class BouquetScene extends ChangeNotifier {
         continue;
       }
       final goalBloom = switch (mood) {
-        BouquetMood.breathing => .62 + breath * .16,
+        BouquetMood.breathing when !isLine(b.spec.species) => .62 + breath * .16,
         _ => b.age < .22 ? 0.0 : 1.0,
       };
       final rate = mood == BouquetMood.breathing ? 3.0 : (b.age < 2.4 && mood == BouquetMood.calm ? 1.15 : 2.2);
@@ -242,6 +284,7 @@ class BouquetScene extends ChangeNotifier {
     }
     stems.removeWhere((b) => b.alpha <= 0);
 
+    zoom += (_zoomTarget - zoom) * (1 - math.exp(-dt * 4));
     _waveV += (-wave * 60 - _waveV * 3.4) * dt;
     wave += _waveV * dt;
 

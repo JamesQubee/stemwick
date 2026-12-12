@@ -13,8 +13,11 @@ export type SeatView = { seat: number; state: "free" | "taken" | "held" | "mine"
 
 const guests = ["Анна", "Minh", "Claire", "Олег", "Sofia", "Lan", "Марк", "Emma", "Дина", "Paul"];
 
-/** The first visit fills in a small timetable with a few seats already taken. */
-export async function ensureTimetable(ctx: Context, userId: string): Promise<void> {
+/**
+ * The first visit fills in a small timetable with a few seats already taken. [zone] is the visitor's
+ * offset from UTC in minutes: every visitor has a workshop of their own, and it opens in their daytime.
+ */
+export async function ensureTimetable(ctx: Context, userId: string, zone = 180): Promise<void> {
   const [has] = await ctx.sql`select 1 from class_sessions where user_id = ${userId} and starts_at > now() + interval '1 day' limit 1`;
   if (has) return;
   const items = await ctx.sql<{ id: string; seats: number }[]>`
@@ -24,7 +27,7 @@ export async function ensureTimetable(ctx: Context, userId: string): Promise<voi
   const plan = items.flatMap((item, i) =>
     [3 + i * 2, 10 + i * 2].map((days, week) => ({
       item,
-      at: new Date(day.getTime() + days * 86_400_000 + [10, 16, 13][i % 3]! * 3_600_000),
+      at: new Date(day.getTime() + days * 86_400_000 + [18, 19, 12][i % 3]! * 3_600_000 - zone * 60_000),
       taken: week === 0 ? [2, 5, 3][i % 3]! : 1,
     })),
   );
@@ -46,8 +49,8 @@ export async function ensureTimetable(ctx: Context, userId: string): Promise<voi
   });
 }
 
-export async function timetable(ctx: Context, userId: string) {
-  await ensureTimetable(ctx, userId);
+export async function timetable(ctx: Context, userId: string, zone?: number) {
+  await ensureTimetable(ctx, userId, zone);
   const sessions = await ctx.sql<{ id: string; item_id: string; starts_at: Date; seats: number }[]>`
     select id, item_id, starts_at, seats from class_sessions
     where user_id = ${userId} and starts_at > now() order by starts_at`;

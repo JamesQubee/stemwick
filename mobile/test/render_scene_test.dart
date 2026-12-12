@@ -8,8 +8,18 @@ import 'package:stemwick/features/bouquet/presentation/flower_engine/scene_paint
 import 'package:stemwick/features/bouquet/presentation/flower_engine/species_painter.dart';
 
 List<StemSpec> mix(String code) {
-  const map = {'p': Species.peony, 't': Species.tulip, 'a': Species.anemone, 'c': Species.chamomile, 'l': Species.lavender, 'e': Species.eucalyptus};
-  return [for (var i = 0; i < code.length; i++) StemSpec(id: i, species: map[code[i]]!, variety: defaultVarieties[map[code[i]]]!, seed: i * 3 + 1)];
+  const map = {
+    'p': Species.peony,
+    't': Species.tulip,
+    'a': Species.anemone,
+    'c': Species.chamomile,
+    'l': Species.lavender,
+    'e': Species.eucalyptus,
+  };
+  return [
+    for (var i = 0; i < code.length; i++)
+      StemSpec(id: i, species: map[code[i]]!, variety: defaultVarieties[map[code[i]]]!, seed: i * 3 + 1),
+  ];
 }
 
 void main() {
@@ -31,7 +41,16 @@ void main() {
       }
       c.save();
       c.translate(size.width * (col % 4), size.height * (col ~/ 4));
-      c.drawRect(Offset.zero & size, Paint()..shader = ui.Gradient.radial(const Offset(150, 190), 420, const [Color(0xFF2A3A33), Color(0xFF131C18), Color(0xFF0B110E)], const [0, .6, 1]));
+      c.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..shader = ui.Gradient.radial(
+            const Offset(150, 190),
+            420,
+            const [Color(0xFF2A3A33), Color(0xFF131C18), Color(0xFF0B110E)],
+            const [0, .6, 1],
+          ),
+      );
       c.clipRect(Offset.zero & size);
       // Let the cache make every still it needs; the last pass is the one that stays.
       for (var i = 0; i < 40; i++) {
