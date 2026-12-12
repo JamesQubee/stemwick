@@ -26,5 +26,20 @@ create table sim_refunds (
   amount bigint not null,
   unique (payment_ref, request_key)
 );
+create table sim_subscriptions (
+  ref text primary key,
+  amount bigint not null,
+  currency text not null,
+  every_weeks int not null,
+  status text not null default 'incomplete',
+  clock_at timestamptz not null,
+  period_end timestamptz not null,
+  skip_next boolean not null default false,
+  card text not null default 'good',
+  open_bill text,
+  attempts int not null default 0,
+  renewals_paid bigint not null default 0
+);
 alter table sim_payments enable row level security;
 alter table sim_refunds enable row level security;
+alter table sim_subscriptions enable row level security;

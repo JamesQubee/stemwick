@@ -226,7 +226,7 @@ create table seats (
 -- Payment lab: faults waiting to happen to one visitor, and recorded runs.
 create table lab_faults (
   user_id uuid not null,
-  kind text not null check (kind in ('delay_webhook', 'repeat_webhook', 'hold_webhook', 'drop_response', 'lose_webhook')),
+  kind text not null check (kind in ('delay_webhook', 'repeat_webhook', 'drop_response', 'lose_webhook')),
   remaining int not null default 1,
   arg int not null default 0,
   primary key (user_id, kind)

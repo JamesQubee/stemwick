@@ -10,6 +10,8 @@ function keyOf(name: string, prefix: RegExp): string | undefined {
 
 export const config = {
   databaseUrl: env.DATABASE_URL ?? env.POSTGRES_URL ?? "postgres://postgres@127.0.0.1:11214/stemwick",
+  /** Where the outside world reaches this server; used in links and QR codes. */
+  publicUrl: env.PUBLIC_URL ?? (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://127.0.0.1:11211"),
   appSecret: env.APP_SECRET ?? "local-development-only",
   stripeSecret: keyOf("STRIPE_SECRET_KEY", /^(sk|rk)_test_/),
   stripePublishable: keyOf("STRIPE_PUBLISHABLE_KEY", /^pk_test_/),
