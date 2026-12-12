@@ -1,0 +1,10 @@
+.DS_Store
+*.log
+*.iml
+.idea/
+*.jks
+*.keystore
+key.properties
+.env*
+!.env.example
+/staging/

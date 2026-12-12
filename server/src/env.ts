@@ -1,0 +1,24 @@
+const env = process.env;
+
+function keyOf(name: string, prefix: RegExp): string | undefined {
+  const value = env[name]?.trim();
+  if (!value) return undefined;
+  // A demo must never be able to take real money.
+  if (!prefix.test(value)) throw new Error(`${name} is not a test key; refusing to start.`);
+  return value;
+}
+
+export const config = {
+  databaseUrl: env.DATABASE_URL ?? env.POSTGRES_URL ?? "postgres://postgres@127.0.0.1:11214/stemwick",
+  appSecret: env.APP_SECRET ?? "local-development-only",
+  stripeSecret: keyOf("STRIPE_SECRET_KEY", /^(sk|rk)_test_/),
+  stripePublishable: keyOf("STRIPE_PUBLISHABLE_KEY", /^pk_test_/),
+  stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
+  supabaseUrl: env.SUPABASE_URL,
+  supabaseKey: env.SUPABASE_PUBLISHABLE_KEY ?? env.SUPABASE_ANON_KEY,
+  cronSecret: env.CRON_SECRET,
+  serverless: Boolean(env.VERCEL),
+  lab: env.PAYMENT_LAB !== "off",
+};
+
+if (config.serverless && !env.APP_SECRET) throw new Error("APP_SECRET is required in production.");
