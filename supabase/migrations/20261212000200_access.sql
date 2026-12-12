@@ -36,7 +36,8 @@ grant select on catalog_items, prices to anon, authenticated;
 grant select on profiles, orders, payments, refunds, payment_events, subscriptions, subscription_invoices,
   class_sessions, seats to authenticated;
 
--- Supabase Realtime pushes payment changes to the app (filtered by the policies above).
+-- The app asks for changes itself. A client that prefers Supabase Realtime gets the same rows pushed,
+-- filtered by the policies above.
 do $$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then

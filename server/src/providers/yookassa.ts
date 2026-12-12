@@ -12,6 +12,7 @@ type YooPayment = {
   cancellation_details?: { reason: string };
 };
 
+const known = new Set(["payment.succeeded", "payment.waiting_for_capture", "payment.canceled", "refund.succeeded"]);
 const minor = (m: Money | undefined) => Math.round(Number(m?.value ?? 0) * 100);
 const money = (amount: number): Money => ({ value: (amount / 100).toFixed(2), currency: "RUB" });
 
@@ -89,10 +90,11 @@ export function yookassaProvider(call: Fetch, returnUrl: string): Provider {
       // YooKassa does not sign notifications, so this message only means "look at payment X": read()
       // asks the API for the truth and ignores the amounts and statuses written in the message.
       const n = JSON.parse(body) as { type?: string; event?: string; object?: { id?: string; payment_id?: string } };
-      if (n.type !== "notification" || !n.event || !n.object?.id) throw new BadSignature("not a notification");
-      const ref = n.event.startsWith("refund.") ? n.object.payment_id : n.object.id;
-      if (!ref) throw new BadSignature("no payment id");
-      return { id: `${n.event}:${n.object.id}`, type: n.event, ref, payload: n, unsigned: true };
+      if (n.type !== "notification" || !n.event || !known.has(n.event)) throw new BadSignature("not a notification");
+      const ref = n.event.startsWith("refund.") ? n.object?.payment_id : n.object?.id;
+      if (typeof ref !== "string") throw new BadSignature("no payment id");
+      // Only the question is kept, and one per kind of event: whatever a stranger sends, it stays small.
+      return { id: `${n.event}:${ref}`, type: n.event, ref, payload: { event: n.event, ref }, unsigned: true };
     },
 
     read: async ({ ref }) => (ref ? factsOf(await request(`/v3/payments/${ref}`)) : null),

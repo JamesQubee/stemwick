@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:payflow/payflow.dart' show UnknownOutcome;
 
 import '../../../app/services.dart';
 import '../../../core/money.dart';
+import '../../../shared/attention.dart';
 import '../../bouquet/application/bouquet_controller.dart';
 import '../../orders/application/orders_controller.dart';
 import '../../orders/domain/order.dart';
@@ -14,23 +14,13 @@ import '../domain/plan.dart';
 final plansRepositoryProvider = Provider((ref) => PlansRepository(ref.watch(apiProvider)));
 
 /// The running plan, kept up to date while someone looks at it: quickly while its clock is moving.
-final currentPlanProvider = StreamProvider.autoDispose<Plan?>((ref) async* {
-  final repository = ref.watch(plansRepositoryProvider);
+final currentPlanProvider = StreamProvider.autoDispose<Plan?>((ref) {
   final fast = ref.watch(fastRefreshProvider);
-  var alive = true;
-  ref.onDispose(() => alive = false);
-  var loaded = false;
-  while (alive) {
-    Plan? plan;
-    try {
-      plan = await repository.current();
-      loaded = true;
-      yield plan;
-    } on UnknownOutcome {
-      if (!loaded) rethrow;
-    }
-    await Future<void>.delayed(Duration(milliseconds: fast || (plan?.busy ?? false) ? 900 : 8000));
-  }
+  return poll(
+    ref,
+    ref.watch(plansRepositoryProvider).current,
+    every: (plan) => Duration(milliseconds: fast || (plan?.busy ?? false) ? 900 : 8000),
+  );
 });
 
 class PlanDraft {

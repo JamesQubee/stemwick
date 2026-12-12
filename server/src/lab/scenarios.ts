@@ -4,7 +4,7 @@ import type { PlanRow } from "../billing/types.ts";
 import { holdSeat, timetable } from "../classes.ts";
 import type { Context } from "../context.ts";
 import { ApiError } from "../errors.ts";
-import { createOrder, quote, type Wanted } from "../orders.ts";
+import { createOrder, quote, slotIn, type Wanted } from "../orders.ts";
 import { parseFacts } from "../payments/facts.ts";
 import { drain, replay } from "../payments/inbox.ts";
 import { refundPayment } from "../payments/refund.ts";
@@ -82,7 +82,7 @@ class Run {
       wrap: "kraft",
       ribbon: "raspberry",
       note: "",
-      slot: `${new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)}T12`,
+      slot: slotIn(1),
     });
 
   async start(method: Method, key: string = crypto.randomUUID()): Promise<PaymentRow> {
@@ -273,7 +273,7 @@ export const scenarios: Record<string, Step[]> = {
     {
       code: "tampered",
       run: async (r) => {
-        const wanted = { kind: "shop", region: "EU", stems: [{ item: "stem:peony", qty: 9 }], wrap: "kraft", ribbon: "raspberry", note: "", slot: "2027-01-01T12" } as const;
+        const wanted = { kind: "shop", region: "EU", stems: [{ item: "stem:peony", qty: 9 }], wrap: "kraft", ribbon: "raspberry", note: "", slot: slotIn(1) } as const;
         const refused = await createOrder(r.ctx, r.user, { ...wanted, stems: [...wanted.stems], expected: 100 } as never).then(
           () => null,
           (e: unknown) => (e instanceof ApiError ? e : Promise.reject(e)),

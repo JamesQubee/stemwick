@@ -239,6 +239,9 @@ class StringsEn extends Strings {
   }
 
   @override
+  String get slotGone => 'That delivery time has passed. We picked the next one, please check it.';
+
+  @override
   String priceChanged(String price) {
     return 'The price has changed to $price. Please check the order again.';
   }
@@ -349,6 +352,14 @@ class StringsEn extends Strings {
   }
 
   @override
+  String get surplusGoing => 'This payment came too late. We are returning it';
+
+  @override
+  String surplusGoingBody(String price) {
+    return '$price is on its way back. You do not have to do anything.';
+  }
+
+  @override
   String get brokenTitle => 'We do not know the result yet';
 
   @override
@@ -360,6 +371,9 @@ class StringsEn extends Strings {
 
   @override
   String get refusedClosed => 'It is already paid or canceled.';
+
+  @override
+  String get refusedUnderway => 'The bank is still working on your last payment. Please wait for its answer.';
 
   @override
   String refusedOther(String code) {
@@ -453,6 +467,12 @@ class StringsEn extends Strings {
 
   @override
   String get refundAll => 'Return the whole order';
+
+  @override
+  String get refundAlready => 'The money for this has already been returned.';
+
+  @override
+  String get refundUnderway => 'The refund is already on its way.';
 
   @override
   String refundDone(String price) {

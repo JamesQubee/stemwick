@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,8 @@ class _Shop {
   int made = 0;
   bool supabaseOffline = false;
   bool renewalsRefused = false;
+  bool shopStumbles = false;
+  bool nobodyIsGood = false;
 
   late final client = MockClient((request) async {
     final call = '${request.method} ${request.url.path}${request.url.hasQuery ? '?${request.url.query}' : ''}';
@@ -41,11 +44,12 @@ class _Shop {
     }
     return switch (request.url.path) {
       '/api/session' => json(404, {'error': 'use_supabase'}),
+      '/api/config' when shopStumbles => json(500, {'error': 'server'}),
       '/api/config' => json(200, {
         'supabase': {'url': 'https://base.test', 'key': 'public-key'},
       }),
       _ =>
-        good.contains(request.headers['authorization']?.substring('Bearer '.length))
+        !nobodyIsGood && good.contains(request.headers['authorization']?.substring('Bearer '.length))
             ? json(200, <Object>[])
             : json(401, {'error': 'signed_out'}),
     };
@@ -97,6 +101,39 @@ void main() {
     expect(shop.count('/signup'), 1);
   });
 
+  test('a shop that stumbles during a renewal does not cost the visitor their orders', () async {
+    final a = api();
+    await a.list('/orders');
+    shop
+      ..good.clear()
+      ..shopStumbles = true;
+    await expectLater(a.list('/orders'), throwsA(isA<UnknownOutcome>()));
+    shop.shopStumbles = false;
+    await a.list('/orders');
+    expect(shop.count('/signup'), 1);
+  });
+
+  test('two tabs: the second takes over the session that the first has renewed', () async {
+    final first = api();
+    final second = api();
+    await first.list('/orders');
+    await second.list('/orders');
+    shop.good.clear();
+    await first.list('/orders');
+    shop.good.clear();
+    await first.list('/orders');
+    await second.list('/orders');
+    expect(shop.count('/signup'), 1);
+    expect(shop.count('refresh_token'), 2);
+  });
+
+  test('a session that is refused twice is no answer to the request', () async {
+    final a = api();
+    await a.list('/orders');
+    shop.nobodyIsGood = true;
+    await expectLater(a.post('/orders/o1/pay'), throwsA(isA<UnknownOutcome>()));
+  });
+
   test('a renewal that Supabase refuses starts a new visitor', () async {
     final a = api();
     await a.list('/orders');
@@ -105,5 +142,21 @@ void main() {
       ..renewalsRefused = true;
     await a.list('/orders');
     expect(shop.count('/signup'), 2);
+  });
+
+  testWidgets('an answer that stops halfway counts as no answer', (tester) async {
+    final stalled = StreamController<List<int>>();
+    final client = MockClient.streaming((_, _) async => http.StreamedResponse(stalled.stream, 200));
+    Object? error;
+    unawaited(
+      Api(
+        base: Uri.parse('https://shop.test/'),
+        session: _Memory(),
+        client: client,
+      ).open('/config').then((_) {}, onError: (Object e) => error = e),
+    );
+    await tester.pump(const Duration(seconds: 26));
+    expect(error, isA<UnknownOutcome>());
+    unawaited(stalled.close());
   });
 }

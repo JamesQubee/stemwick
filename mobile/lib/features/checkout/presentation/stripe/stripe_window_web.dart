@@ -17,7 +17,15 @@ class WebStripeWindow implements StripeWindow {
   final GlobalKey<NavigatorState> _navigator;
   Future<void>? _ready;
 
-  Future<void> _prepare() => _ready ??= WebStripe.instance.initialise(publishableKey: _publishableKey);
+  Future<void> _prepare() async {
+    try {
+      await (_ready ??= WebStripe.instance.initialise(publishableKey: _publishableKey));
+    } on Object {
+      // Stripe's script did not load. Not remembered, so that the next try loads it again.
+      _ready = null;
+      rethrow;
+    }
+  }
 
   /// The element offers Apple Pay and Google Pay by itself where the browser has them.
   @override

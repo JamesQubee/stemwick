@@ -39,7 +39,7 @@ class Secured extends Phase {
   final Payment payment;
 }
 
-/// Paid too late; the money was sent back and the order is still open.
+/// Paid too late; the money goes back and the order is still open.
 class SentBack extends Phase {
   const SentBack(this.payment);
   final Payment payment;

@@ -58,7 +58,7 @@ class _RunningPlanState extends ConsumerState<RunningPlan> {
         ),
       ),
     );
-    if (sure ?? false) await _do((c) => c.change(plan, PlanAction.cancel));
+    if (mounted && (sure ?? false)) await _do((c) => c.change(plan, PlanAction.cancel));
   }
 
   @override

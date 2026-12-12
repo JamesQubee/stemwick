@@ -267,7 +267,6 @@ class _Grow extends StatelessWidget {
         );
 }
 
-/// The lab as a page of its own, for screens without room beside the app.
 /// The lab as a page of its own. Its address can be sent to somebody: on a wide screen it leads to the
 /// shop, because the panel already stands beside it.
 class LabScreen extends StatefulWidget {

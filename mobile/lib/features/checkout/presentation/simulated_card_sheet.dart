@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:payflow/payflow.dart';
 
-import '../../../app/services.dart';
 import '../../../app/theme.dart';
 import '../../../core/money.dart';
 import '../../../shared/texts.dart';
+import '../application/payment_controller.dart';
 
 /// Takes the place of Stripe's window when the server runs without a key.
 Future<WindowResult> showSimulatedCard(GlobalKey<NavigatorState> navigator, Payment payment) async {
@@ -39,7 +39,7 @@ class _SimulatedCardSheetState extends ConsumerState<_SimulatedCardSheet> {
       _failed = false;
     });
     try {
-      await ref.read(apiProvider).post('/sim/card/${widget.payment.id}', body: {'card': card});
+      await ref.read(methodsRepositoryProvider).answerCard(widget.payment.id, card);
       if (!mounted) return;
       if (card == 'challenge') {
         setState(() => _asking = true);

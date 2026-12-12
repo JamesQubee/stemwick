@@ -68,7 +68,8 @@ export async function audit(ctx: Context, userId: string, orderIds?: string[]): 
     const booked = sum((o) => ledger.find((l) => l.order_id === o.id)?.amount ?? 0);
     const provider = sum((o) => reported.get(o.id) ?? 0);
     const difference = Math.max(shop, booked, provider) - Math.min(shop, booked, provider);
-    const paidOrders = mine.filter((o) => o.confirmed_at).length;
+    // A booking that was canceled in time gave its deposit back and no longer counts on either side.
+    const paidOrders = mine.filter((o) => o.confirmed_at && (o.status !== "canceled" || counted(o) > 0)).length;
     const charges = sum(counted);
     return {
       currency,
@@ -79,7 +80,7 @@ export async function audit(ctx: Context, userId: string, orderIds?: string[]): 
       ledger: booked,
       provider,
       difference,
-      ok: difference === 0 && mine.every((o) => counted(o) <= 1) && charges <= paidOrders,
+      ok: difference === 0 && mine.every((o) => counted(o) <= 1) && charges === paidOrders,
     };
   });
 }

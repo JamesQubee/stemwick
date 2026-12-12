@@ -44,11 +44,16 @@ void main() {
     });
   }
 
-  test('screens reach the server only through the application layer', () {
-    final broken = [
-      for (final f in files)
-        if (f.path.contains('presentation') && RegExp("import '.*/data/").hasMatch(f.readAsStringSync())) f.path,
-    ];
+  test('screens reach the server only through the application layer, and that only through data', () {
+    final broken = <String>[];
+    for (final f in files) {
+      final code = f.readAsStringSync();
+      final screen = f.path.contains('presentation');
+      if (screen && RegExp("import '.*/data/|apiProvider").hasMatch(code)) broken.add(f.path);
+      if ((screen || f.path.contains('application')) && code.contains('core/api.dart')) broken.add(f.path);
+      // A controller may hand the connection to a repository, but not talk over it.
+      if (RegExp(r'apiProvider\)\s*\.').hasMatch(code)) broken.add(f.path);
+    }
     expect(broken, isEmpty);
   });
 }

@@ -13,6 +13,7 @@ export interface Customer {
   payByCard(payment: PaymentRow, card: TestCard): Promise<void>;
   /** [late]: the bank lets the transfer through although the code has expired. */
   payByQr(payment: Pick<PaymentRow, "provider" | "provider_ref">, late?: boolean): Promise<boolean>;
+  /** SBP only: a VietQR transfer is simply not made, and the code stays payable until it expires. */
   refuseQr(payment: Pick<PaymentRow, "provider" | "provider_ref">): Promise<boolean>;
   letQrExpire(payment: PaymentRow): Promise<void>;
 }
@@ -58,6 +59,7 @@ export function makeCustomer({ bank, deliver, payosKey, stripeSimulated, activat
     },
 
     async refuseQr({ provider, provider_ref }) {
+      if (provider === "payos") return false;
       const p = await bank.decline(provider, provider_ref!, "insufficient_funds");
       if (p) await notify(p);
       return Boolean(p);

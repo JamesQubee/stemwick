@@ -1,6 +1,6 @@
-// Webhooks are stored first and processed after. The provider gets its 200 as soon as the message is
-// safe, a message that cannot be processed yet is tried again, and a repeated one is recognised by
-// its id.
+// Webhooks are stored first and processed after. A message that cannot be processed now is safe and
+// will be tried again, so the provider gets its 200 all the same; a repeated one is recognised by its
+// id.
 import { type PlanRow, readBillingEvent } from "../billing/types.ts";
 import type { Context } from "../context.ts";
 import { onBillingEvent } from "../plans.ts";
@@ -25,21 +25,26 @@ export async function receive(ctx: Context, name: ProviderName, headers: Headers
   const event = await ctx.providers[name].verify(headers, body);
   if (!event) return;
   const about = await subjectOf(ctx, name, event);
+  // Anyone could have sent this. Keeping messages about payments nobody knows would let a stranger
+  // fill the database.
+  if (!about && event.unsigned) return;
 
   const fault = about ? await webhookFaults(ctx, about.userId) : { lose: false, delayMs: 0, repeat: 0 };
   if (fault.lose) {
     await logEvent(ctx.sql, about!, { source: "lab", type: "webhook.lost", detail: { event: event.type } });
     return;
   }
+  // A repeated message is followed again if it is unsigned (see ProviderEvent) or was given up earlier.
+  const again = ctx.sql`(${event.unsigned ?? false} or coalesce(webhook_inbox.outcome, '') like 'error:%')`;
   for (let copy = 0; copy <= fault.repeat; copy++) {
     const [row] = await ctx.sql<{ deliveries: number }[]>`
       insert into webhook_inbox (provider, event_id, type, provider_ref, user_id, payload, process_after)
       values (${name}, ${event.id}, ${event.type}, ${event.ref}, ${about?.userId ?? null},
               ${ctx.sql.json(event.payload as never)}, clock_timestamp() + ${`${fault.delayMs} milliseconds`}::interval)
       on conflict (provider, event_id) do update set deliveries = webhook_inbox.deliveries + 1,
-        processed_at = case when ${event.unsigned ?? false} then null else webhook_inbox.processed_at end,
-        process_after = case when ${event.unsigned ?? false} then excluded.process_after else webhook_inbox.process_after end,
-        attempts = case when ${event.unsigned ?? false} then 0 else webhook_inbox.attempts end
+        processed_at = case when ${again} then null else webhook_inbox.processed_at end,
+        process_after = case when ${again} then excluded.process_after else webhook_inbox.process_after end,
+        attempts = case when ${again} then 0 else webhook_inbox.attempts end
       returning deliveries`;
     if (about) {
       await logEvent(ctx.sql, about, {
@@ -99,7 +104,7 @@ async function handle(ctx: Context, row: InboxRow): Promise<string> {
   if (row.provider_ref === null) return onBillingEvent(ctx, row.type, row.payload);
   const [payment] = await ctx.sql<PaymentRow[]>`
     select * from payments where provider = ${row.provider} and provider_ref = ${row.provider_ref}`;
-  // Renewals of a subscription are charged by Stripe itself and have no checkout of ours.
+  // Renewals of a subscription are charged by the billing company and have no checkout of ours.
   if (!payment) return "not one of our checkouts";
   const facts = await ctx.providers[row.provider].read({ type: row.type, ref: row.provider_ref, payload: row.payload });
   if (!facts) return "nothing to learn";

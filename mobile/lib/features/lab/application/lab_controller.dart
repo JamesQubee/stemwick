@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:payflow/payflow.dart' show UnknownOutcome;
 
 import '../../../app/services.dart';
+import '../../../shared/attention.dart';
 import '../../orders/application/orders_controller.dart';
 import '../../orders/domain/event.dart';
 import '../../plans/application/plans_controller.dart';
@@ -137,6 +138,7 @@ final booksProvider = FutureProvider.autoDispose<List<Books>>((ref) => ref.watch
 /// Everything the server has seen for this visitor, newest last.
 final feedProvider = StreamProvider.autoDispose<List<PaymentEvent>>((ref) async* {
   final repository = ref.watch(ordersRepositoryProvider);
+  final attention = ref.watch(attentionProvider);
   var alive = true;
   ref.onDispose(() => alive = false);
   var events = const <PaymentEvent>[];
@@ -158,6 +160,6 @@ final feedProvider = StreamProvider.autoDispose<List<PaymentEvent>>((ref) async*
     } on UnknownOutcome {
       // No connection: the lines stay, the next round catches up.
     }
-    await Future<void>.delayed(Duration(milliseconds: ref.read(fastRefreshProvider) ? 800 : 1800));
+    if (alive) await attention.rest(Duration(milliseconds: ref.read(fastRefreshProvider) ? 800 : 1800));
   }
 });

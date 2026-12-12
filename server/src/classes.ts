@@ -25,7 +25,8 @@ export async function ensureTimetable(ctx: Context, userId: string, zone = 180):
   const day = new Date();
   day.setUTCHours(0, 0, 0, 0);
   const plan = items.flatMap((item, i) =>
-    [3 + i * 2, 10 + i * 2].map((days, week) => ({
+    // Within six days: a bank keeps a hold on a card for a week at most.
+    [2 + i, 5].map((days, week) => ({
       item,
       at: new Date(day.getTime() + days * 86_400_000 + [18, 19, 12][i % 3]! * 3_600_000 - zone * 60_000),
       taken: week === 0 ? [2, 5, 3][i % 3]! : 1,
@@ -126,7 +127,7 @@ export async function cancelBooking(ctx: Context, order: OrderRow, requestKey: s
   return "kept";
 }
 
-/** Turns the hold into a charge: after the class, or when the guest cancels too late. */
+/** Turns the hold into a charge: when the class begins (see sweep), or when the guest cancels too late. */
 export async function takeDeposit(ctx: Context, payment: PaymentRow): Promise<PaymentRow> {
   if (payment.state !== "authorized") return payment;
   const amount = parseFacts(payment.facts).authorized;

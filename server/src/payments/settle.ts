@@ -25,9 +25,16 @@ export async function logEvent(
 
 /**
  * Adds facts to a payment and does what follows from them, in one transaction: confirms the order,
- * books the money, frees a seat. Knowing something twice changes nothing.
+ * books the money, frees a seat. Knowing something twice changes nothing. [also] joins the same
+ * transaction.
  */
-export async function learn(ctx: Context, paymentId: string, facts: Partial<Facts>, news: News): Promise<PaymentRow> {
+export async function learn(
+  ctx: Context,
+  paymentId: string,
+  facts: Partial<Facts>,
+  news: News,
+  also?: (tx: Tx) => Promise<unknown>,
+): Promise<PaymentRow> {
   const payment = await ctx.sql.begin(async (tx) => {
     // Always the order first, then the payment, so that two webhooks cannot lock each other out.
     const [found] = await tx<{ order_id: string }[]>`select order_id from payments where id = ${paymentId}`;
@@ -40,6 +47,7 @@ export async function learn(ctx: Context, paymentId: string, facts: Partial<Fact
     const now = merge(known, { ...noFacts, ...facts });
     const state = stateOf(now);
     const about = { userId: before.user_id, orderId: order.id, paymentId };
+    await also?.(tx);
 
     if (JSON.stringify(known) === JSON.stringify(now)) {
       if (news.source === "webhook") await logEvent(tx, about, { ...news, detail: { ...news.detail, nothingNew: true } }, state, state);
@@ -143,13 +151,4 @@ export async function giveBack(ctx: Context, p: PaymentRow): Promise<PaymentRow>
       ? (await provider.refund(p.provider_ref!, p, f.captured - f.refunded, `surplus_${p.id}`)).facts
       : await provider.cancel(p.provider_ref!, `surplus_${p.id}`);
   return learn(ctx, p.id, facts, { source: "server", type: "surplus.returned" });
-}
-
-/** Safety net for a crash between taking a surplus payment and returning it. */
-export async function sweep(ctx: Context): Promise<number> {
-  const rows = await ctx.sql<PaymentRow[]>`
-    select * from payments where surplus and state in ('authorized', 'paid', 'partially_refunded')
-      and updated_at < now() - interval '30 seconds' limit 20`;
-  for (const p of rows) await giveBack(ctx, p);
-  return rows.length;
 }

@@ -1,6 +1,6 @@
 // Who is asking. With Supabase configured the app signs in anonymously there and sends its JWT;
 // without it, the server issues its own guest token. Either way a guest only ever sees guest data.
-import { createRemoteJWKSet, jwtVerify, SignJWT } from "jose";
+import { createRemoteJWKSet, errors, jwtVerify, SignJWT } from "jose";
 import { config } from "./env.ts";
 import { ApiError } from "./errors.ts";
 
@@ -20,6 +20,18 @@ export async function issueGuest(): Promise<{ token: string; userId: string }> {
   return { token, userId };
 }
 
+/** The token itself is at fault, not our way of checking it. */
+const faulty = [
+  errors.JWTExpired,
+  errors.JWTClaimValidationFailed,
+  errors.JWTInvalid,
+  errors.JWSInvalid,
+  errors.JWSSignatureVerificationFailed,
+  errors.JWKSNoMatchingKey,
+  errors.JOSEAlgNotAllowed,
+  errors.JOSENotSupported,
+];
+
 export async function userOf(authorization: string | undefined): Promise<string> {
   const token = /^Bearer (\S+)$/.exec(authorization ?? "")?.[1];
   if (!token) throw new ApiError(401, "signed_out");
@@ -34,7 +46,10 @@ export async function userOf(authorization: string | undefined): Promise<string>
     }
     const { payload } = await jwtVerify(token, secret, { issuer, algorithms: ["HS256"] });
     return payload.sub!;
-  } catch {
-    throw new ApiError(401, "signed_out");
+  } catch (error) {
+    if (faulty.some((type) => error instanceof type)) throw new ApiError(401, "signed_out");
+    // Supabase's keys could not be fetched. A 401 here would make the app give up a good session.
+    console.error("auth:", (error as Error).message);
+    throw new ApiError(503, "try_again");
   }
 }

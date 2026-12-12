@@ -17,12 +17,18 @@ class NativeStripeWindow implements StripeWindow {
   final String _publishableKey;
   Future<void>? _ready;
 
-  Future<void> _prepare() => _ready ??= () {
+  Future<void> _prepare() async {
     Stripe.publishableKey = _publishableKey;
     Stripe.merchantIdentifier = 'merchant.app.stemwick.shop';
     Stripe.urlScheme = 'stemwick';
-    return Stripe.instance.applySettings();
-  }();
+    try {
+      await (_ready ??= Stripe.instance.applySettings());
+    } on Object {
+      // A failure must not be remembered, or the next try would fail without trying.
+      _ready = null;
+      rethrow;
+    }
+  }
 
   @override
   Future<bool> supports(String method) async {
@@ -32,10 +38,15 @@ class NativeStripeWindow implements StripeWindow {
       _ => true,
     };
     if (!here || !method.endsWith('_pay')) return here;
-    await _prepare();
-    return Stripe.instance.isPlatformPaySupported(
-      googlePay: const IsGooglePaySupportedParams(testEnv: true, existingPaymentMethodRequired: false),
-    );
+    try {
+      await _prepare();
+      return await Stripe.instance.isPlatformPaySupported(
+        googlePay: const IsGooglePaySupportedParams(testEnv: true, existingPaymentMethodRequired: false),
+      );
+    } on Exception {
+      // Cards must stay on offer when the wallet cannot be asked.
+      return false;
+    }
   }
 
   @override

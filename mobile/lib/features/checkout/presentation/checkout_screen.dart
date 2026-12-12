@@ -59,11 +59,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     setState(() => _placing = true);
     final t = context.t;
     try {
-      final result = await ref.read(checkoutProvider.notifier).placeOrder();
+      final placed = await ref.read(checkoutProvider.notifier).placeOrder();
       if (!mounted) return;
-      final order = result.order;
-      if (order == null) return _say(t.priceChanged(context.price(result.newPrice!)));
-      unawaited(payFor(context, ref, order, method, replace: true));
+      switch (placed) {
+        case Ordered(:final order):
+          unawaited(payFor(context, ref, order, method, replace: true));
+        case PriceChanged(:final price):
+          _say(t.priceChanged(context.price(price)));
+        case SlotGone():
+          _say(t.slotGone);
+      }
     } on Exception {
       if (mounted) _say(t.offlineBody);
     } finally {

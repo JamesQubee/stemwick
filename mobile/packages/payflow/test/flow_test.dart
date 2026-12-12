@@ -259,6 +259,48 @@ void main() {
     expect((f.step as Finished).succeeded, isTrue);
   });
 
+  test('"Continue" tapped twice opens one window', () async {
+    window.onOpen = () => WindowResult.dismissed;
+    final f = flow();
+    await f.pay(orderId: 'o1', method: 'card');
+    final answer = Completer<WindowResult>();
+    window.onOpen = () => answer.future;
+    unawaited(f.reopen());
+    unawaited(f.reopen());
+    unawaited(f.takeOver((f.step as Waiting).payment));
+    await pumpEventQueue();
+    expect(window.opened, 2);
+    shop.state = PaymentState.paid;
+    answer.complete(WindowResult.done);
+    await pumpEventQueue();
+    expect((f.step as Finished).succeeded, isTrue);
+  });
+
+  test('a window that cannot be shown leaves the payment open, and the next try opens it', () async {
+    window.onOpen = () => throw StateError('the script did not load');
+    final f = flow();
+    await f.pay(orderId: 'o1', method: 'card');
+    expect(f.step, isA<Waiting>());
+    window.onOpen = () {
+      shop.state = PaymentState.paid;
+      return WindowResult.done;
+    };
+    await f.reopen();
+    expect((f.step as Finished).succeeded, isTrue);
+  });
+
+  test('a bank that thinks for days about one order does not block the next', () async {
+    shop.state = PaymentState.processing;
+    final f = flow();
+    unawaited(f.pay(orderId: 'o1', method: 'klarna'));
+    await pumpEventQueue(times: 3);
+    expect(f.step, isA<Confirming>());
+    shop.state = PaymentState.paid;
+    await f.pay(orderId: 'o2', method: 'card');
+    final end = f.step as Finished;
+    expect(end.payment.orderId, 'o2');
+  });
+
   test('an answer for an abandoned flow is ignored', () async {
     final late = Completer<WindowResult>();
     window.onOpen = () => late.future;

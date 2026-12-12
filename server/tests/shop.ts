@@ -1,7 +1,7 @@
 // A shop with a real database and simulated payment companies, plus shortcuts for the tests.
 import { makeApp } from "../src/app.ts";
 import { connect } from "../src/db.ts";
-import { createOrder, quote, type Wanted } from "../src/orders.ts";
+import { createOrder, quote, slotIn, type Wanted } from "../src/orders.ts";
 import { parseFacts } from "../src/payments/facts.ts";
 import type { Method, OrderRow, PaymentRow, Region } from "../src/payments/rows.ts";
 import { startPayment } from "../src/payments/start.ts";
@@ -34,7 +34,7 @@ export function openShop() {
         wrap: "kraft",
         ribbon: "raspberry",
         note: "",
-        slot: "2027-01-05T12",
+        slot: slotIn(2),
       });
     },
     pay: (userId: string, orderId: string, method: Method = "card", requestKey = key()) =>

@@ -9,8 +9,7 @@
 //   node scripts/db.ts stop
 //   node scripts/db.ts status
 //
-// On macOS/Linux, point DATABASE_URL at any Postgres 15+ instead, or leave it
-// unset to use the embedded PGlite database.
+// On macOS/Linux, point DATABASE_URL at any Postgres 15+ instead.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";

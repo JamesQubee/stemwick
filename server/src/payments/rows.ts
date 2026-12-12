@@ -24,7 +24,7 @@ export type OrderLine = { item: string; qty: number; unit: number };
 
 /** What the app has to show next. */
 export type Action =
-  | { type: "stripe"; clientSecret: string; customerId?: string; customerSession?: string }
+  | { type: "stripe"; clientSecret: string; customerId?: string }
   | { type: "qr"; payload: string; url: string; simulated: true }
   | { type: "redirect"; url: string; simulated: true }
   | { type: "sim_card"; ref: string };

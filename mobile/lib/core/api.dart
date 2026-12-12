@@ -36,6 +36,8 @@ class Api {
     if (response.statusCode == 401 && token != null) {
       _visitor.refused(token);
       response = await _once(method, path, body, key, await _visitor.token());
+      // Not a "no" to the request itself, so whoever asked must not give up on it.
+      if (response.statusCode == 401) throw const UnknownOutcome('no session');
     }
     final Object? data;
     try {
@@ -65,7 +67,8 @@ class Api {
 
   Future<http.Response> _transport(http.BaseRequest request) async {
     try {
-      return await http.Response.fromStream(await _http.send(request).timeout(_timeout));
+      // The whole answer, not only its first line: a body can stall too.
+      return await _http.send(request).then(http.Response.fromStream).timeout(_timeout);
     } on TimeoutException catch (e) {
       throw UnknownOutcome(e);
     } on http.ClientException catch (e) {

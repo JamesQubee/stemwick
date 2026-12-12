@@ -38,6 +38,8 @@ export async function startPayment(
     if (order.status !== "open") throw new ApiError(409, "order_closed", { status: order.status });
     const offer = offerOf(order.region, order.kind, method);
     if (!offer) throw new ApiError(422, "method_unavailable");
+    const [underway] = await tx`select 1 from payments where order_id = ${order.id} and state = 'processing'`;
+    if (underway) throw new ApiError(409, "payment_underway");
     if (order.kind === "plan") {
       // One subscription has one first bill. Card, Apple Pay and Google Pay all pay that same bill.
       const [open] = await tx<PaymentRow[]>`
@@ -58,7 +60,15 @@ export async function startPayment(
     return { payment: payment!, order, repeated: false };
   })) as { payment: PaymentRow; order: OrderRow; repeated: boolean };
 
-  if (!repeated) await closeOthers(ctx, payment);
+  if (!repeated) {
+    await closeOthers(ctx, payment);
+    const [now] = await ctx.sql<OrderRow[]>`select status from orders where id = ${order.id}`;
+    if (now!.status !== "open") {
+      // One of them turned out to be paid. This attempt is not needed any more.
+      await cancelPayment(ctx, payment);
+      throw new ApiError(409, "order_closed", { status: now!.status });
+    }
+  }
   return payment.provider_ref ? payment : openAtProvider(ctx, payment, order);
 }
 
@@ -99,18 +109,27 @@ async function closeOthers(ctx: Context, current: PaymentRow): Promise<void> {
     select * from payments where order_id = ${current.order_id} and id <> ${current.id}
       and state in ('created', 'requires_action', 'failed')`;
   for (const p of others) {
-    await cancelPayment(ctx, p).catch(() => {
-      // It may have been paid this very second. Then its webhook arrives, and whichever payment
-      // confirms the order second is returned.
+    await cancelPayment(ctx, p).catch((error) => {
+      // No answer. If that one is paid after all, whichever payment confirms the order second is returned.
+      console.error("close", p.id, (error as Error).message);
     });
   }
 }
 
+/**
+ * Closes an attempt to pay. If the money has moved in the meantime, that counts: the answer is then a
+ * paid payment. A deposit that is already held is not touched; see cancelBooking().
+ */
 export async function cancelPayment(ctx: Context, p: PaymentRow): Promise<PaymentRow> {
-  const facts = p.provider_ref
-    ? await ctx.providers[p.provider].cancel(p.provider_ref, `cancel_${p.id}`)
-    : { closed: "canceled" as const };
-  return learn(ctx, p.id, facts, { source: "server", type: "payment.closed" });
+  if (isHeld(p.state)) return p;
+  if (!p.provider_ref) return learn(ctx, p.id, { closed: "canceled" }, { source: "server", type: "payment.closed" });
+  const provider = ctx.providers[p.provider];
+  try {
+    return await learn(ctx, p.id, await provider.cancel(p.provider_ref, `cancel_${p.id}`), { source: "server", type: "payment.closed" });
+  } catch (error) {
+    if (!(error instanceof ProviderRefusal)) throw error;
+    return learn(ctx, p.id, await provider.look(p.provider_ref), { source: "server", type: "provider.asked" });
+  }
 }
 
 /** How long to wait for a webhook before asking the provider ourselves. */
@@ -126,7 +145,7 @@ export async function refresh(ctx: Context, userId: string, paymentId: string, w
     returning payments.*, q.due`;
   if (!p) throw new ApiError(404, "payment_not_found");
   const due = (p as PaymentRow & { due: boolean }).due;
-  if (!due || (isSettled(p.state) && p.state !== "authorized") || isHeld(p.state)) return p;
+  if (!due || isSettled(p.state)) return p;
   const facts = await ctx.providers[p.provider].look(p.provider_ref!);
   return learn(ctx, p.id, facts, { source: "server", type: "provider.asked" });
 }

@@ -240,6 +240,9 @@ class StringsRu extends Strings {
   }
 
   @override
+  String get slotGone => 'Это время доставки уже прошло. Мы выбрали ближайшее, проверьте его.';
+
+  @override
   String priceChanged(String price) {
     return 'Цена изменилась: $price. Проверьте заказ ещё раз.';
   }
@@ -350,6 +353,14 @@ class StringsRu extends Strings {
   }
 
   @override
+  String get surplusGoing => 'Оплата пришла поздно. Возвращаем её';
+
+  @override
+  String surplusGoingBody(String price) {
+    return '$price уже в пути обратно. Делать ничего не нужно.';
+  }
+
+  @override
   String get brokenTitle => 'Результат пока неизвестен';
 
   @override
@@ -361,6 +372,9 @@ class StringsRu extends Strings {
 
   @override
   String get refusedClosed => 'Он уже оплачен или отменён.';
+
+  @override
+  String get refusedUnderway => 'Банк ещё обрабатывает прошлую оплату. Дождитесь его ответа.';
 
   @override
   String refusedOther(String code) {
@@ -454,6 +468,12 @@ class StringsRu extends Strings {
 
   @override
   String get refundAll => 'Вернуть весь заказ';
+
+  @override
+  String get refundAlready => 'Деньги за это уже вернули.';
+
+  @override
+  String get refundUnderway => 'Возврат уже в пути.';
 
   @override
   String refundDone(String price) {

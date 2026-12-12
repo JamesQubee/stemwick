@@ -28,7 +28,12 @@ class _PrefsSession implements SessionStore {
   final SharedPreferences _prefs;
   static const _key = 'session';
   @override
-  Future<String?> read() async => _prefs.getString(_key);
+  Future<String?> read() async {
+    // Another browser tab may have written since this one started.
+    await _prefs.reload();
+    return _prefs.getString(_key);
+  }
+
   @override
   Future<void> write(String? session) => session == null ? _prefs.remove(_key) : _prefs.setString(_key, session);
 }

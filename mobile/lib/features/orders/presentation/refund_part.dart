@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:payflow/payflow.dart' show Refused;
 
 import '../../../app/theme.dart';
 import '../../../core/money.dart';
@@ -45,6 +46,16 @@ class _RefundPartState extends ConsumerState<RefundPart> {
         _key = newRequestKey();
         _item = null;
       });
+    } on Refused catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(switch (e.code) {
+            'already_refunded' || 'nothing_to_refund' => t.refundAlready,
+            'refund_underway' => t.refundUnderway,
+            _ => t.refusedOther('${e.detail['code'] ?? e.code}'),
+          }),
+        ),
+      );
     } on Exception {
       messenger.showSnackBar(SnackBar(content: Text(t.offlineBody)));
     } finally {

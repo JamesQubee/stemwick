@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/checkout/application/payment_controller.dart';
 import '../features/lab/presentation/lab_panel.dart';
 import '../l10n/strings.dart';
+import '../shared/attention.dart';
 import 'frame.dart';
 import 'locale.dart';
 import 'router.dart';
@@ -51,10 +52,15 @@ class _StemwickAppState extends ConsumerState<StemwickApp> {
       supportedLocales: Strings.supportedLocales,
       localizationsDelegates: const [Strings.delegate, ...GlobalMaterialLocalizations.delegates],
       routerConfig: ref.watch(routerProvider),
-      builder: (context, app) => Frame(
-        app: app!,
-        // The panel stands outside the app's navigator, so it brings its own place for tooltips.
-        lab: lab ? Overlay.wrap(child: LabPanel(onShow: _router.go)) : null,
+      builder: (context, app) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => ref.read(attentionProvider).touch(),
+        onPointerHover: (_) => ref.read(attentionProvider).touch(),
+        child: Frame(
+          app: app!,
+          // The panel stands outside the app's navigator, so it brings its own place for tooltips.
+          lab: lab ? Overlay.wrap(child: LabPanel(onShow: _router.go)) : null,
+        ),
       ),
     );
   }

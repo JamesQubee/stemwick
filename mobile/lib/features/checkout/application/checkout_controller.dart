@@ -17,6 +17,24 @@ class CheckoutDraft {
       CheckoutDraft(slot: slot ?? this.slot, note: note ?? this.note, method: method ?? this.method);
 }
 
+sealed class Placed {
+  const Placed();
+}
+
+class Ordered extends Placed {
+  const Ordered(this.order);
+  final Order order;
+}
+
+class PriceChanged extends Placed {
+  const PriceChanged(this.price);
+  final Money price;
+}
+
+class SlotGone extends Placed {
+  const SlotGone();
+}
+
 class CheckoutController extends Notifier<CheckoutDraft> {
   @override
   CheckoutDraft build() => CheckoutDraft(slot: deliverySlots(DateTime.now()).first);
@@ -25,9 +43,15 @@ class CheckoutController extends Notifier<CheckoutDraft> {
   void write(String note) => state = state.copyWith(note: note);
   void chooseMethod(String method) => state = state.copyWith(method: method);
 
-  /// Turns the bouquet into an order at the price on the screen. If the shop's price has changed
-  /// meanwhile, loads the new prices and reports the new sum instead.
-  Future<({Order? order, Money? newPrice})> placeOrder() async {
+  /// Turns the bouquet into an order, at the price and the time on the screen. If one of them no longer
+  /// holds, shows the new one instead and leaves the decision to the customer.
+  Future<Placed> placeOrder() async {
+    // The page may have stood open for hours.
+    final slots = deliverySlots(DateTime.now());
+    if (!slots.contains(state.slot)) {
+      state = state.copyWith(slot: slots.first);
+      return const SlotGone();
+    }
     final region = ref.read(regionProvider);
     final expected = ref.read(bouquetTotalProvider)!;
     try {
@@ -41,11 +65,11 @@ class CheckoutController extends Notifier<CheckoutDraft> {
             note: state.note,
           );
       ref.invalidate(ordersProvider);
-      return (order: order, newPrice: null);
+      return Ordered(order);
     } on Refused catch (e) {
       if (e.code != 'price_changed') rethrow;
       ref.invalidate(priceListProvider);
-      return (order: null, newPrice: Money(e.detail['amount']! as int, region.currency));
+      return PriceChanged(Money(e.detail['amount']! as int, region.currency));
     }
   }
 }

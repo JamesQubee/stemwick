@@ -509,6 +509,12 @@ abstract class Strings {
   /// **'Hold {price}'**
   String holdAmount(String price);
 
+  /// No description provided for @slotGone.
+  ///
+  /// In en, this message translates to:
+  /// **'That delivery time has passed. We picked the next one, please check it.'**
+  String get slotGone;
+
   /// No description provided for @priceChanged.
   ///
   /// In en, this message translates to:
@@ -701,6 +707,18 @@ abstract class Strings {
   /// **'{price} went back to where it came from.'**
   String surplusBody(String price);
 
+  /// No description provided for @surplusGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment came too late. We are returning it'**
+  String get surplusGoing;
+
+  /// No description provided for @surplusGoingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} is on its way back. You do not have to do anything.'**
+  String surplusGoingBody(String price);
+
   /// No description provided for @brokenTitle.
   ///
   /// In en, this message translates to:
@@ -724,6 +742,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'It is already paid or canceled.'**
   String get refusedClosed;
+
+  /// No description provided for @refusedUnderway.
+  ///
+  /// In en, this message translates to:
+  /// **'The bank is still working on your last payment. Please wait for its answer.'**
+  String get refusedUnderway;
 
   /// No description provided for @refusedOther.
   ///
@@ -892,6 +916,18 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Return the whole order'**
   String get refundAll;
+
+  /// No description provided for @refundAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'The money for this has already been returned.'**
+  String get refundAlready;
+
+  /// No description provided for @refundUnderway.
+  ///
+  /// In en, this message translates to:
+  /// **'The refund is already on its way.'**
+  String get refundUnderway;
 
   /// No description provided for @refundDone.
   ///

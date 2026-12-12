@@ -69,6 +69,13 @@ class Visitor {
   }
 
   Future<String> _open(Session? old) async {
+    // Another tab may have renewed the session already. Using the old renewal token once more would
+    // end it for both.
+    final stored = Session.read(await store.read());
+    if (stored != null && stored.token != old?.token && !stored.endsBy(_now().add(const Duration(minutes: 1)))) {
+      _session = stored;
+      return stored.token;
+    }
     // A failed connection ends here with an exception and keeps the old session: the orders belong to it.
     final renewed = old?.renewal == null ? null : await _renew(old!.renewal!);
     final session = renewed ?? await _begin();
@@ -88,7 +95,9 @@ class Visitor {
 
   /// Null means Supabase understood and refused.
   Future<Session?> _supabase(String path, Json body) async {
-    final config = _json(await send(http.Request('GET', base.resolve('api/config'))))['supabase'] as Json?;
+    final shop = await send(http.Request('GET', base.resolve('api/config')));
+    if (shop.statusCode != 200) throw UnknownOutcome('no config: HTTP ${shop.statusCode}');
+    final config = _json(shop)['supabase'] as Json?;
     if (config == null) return null;
     final request = http.Request('POST', Uri.parse('${config['url']}/auth/v1/$path'))
       ..headers['apikey'] = config['key']! as String

@@ -4,6 +4,7 @@ import { type Bill, type PlanAction, type PlanRow, readBillingEvent } from "./bi
 import type { Context } from "./context.ts";
 import { ApiError } from "./errors.ts";
 import { logEvent } from "./payments/settle.ts";
+import { patience } from "./payments/start.ts";
 
 export async function findPlan(ctx: Context, userId: string, planId: string): Promise<PlanRow> {
   const [plan] = await ctx.sql<PlanRow[]>`select * from subscriptions where id = ${planId} and user_id = ${userId}`;
@@ -22,58 +23,71 @@ export async function syncPlan(ctx: Context, plan: PlanRow): Promise<PlanRow> {
   return after!;
 }
 
-async function saveBill(ctx: Context, plan: PlanRow, bill: Bill, outcome: "paid" | "failed"): Promise<void> {
-  // "paid" is final: a late message about an earlier failed attempt must not hide it.
-  await ctx.sql`
-    insert into subscription_invoices (id, subscription_id, user_id, amount, currency, status, attempts, period_start, paid_at, at)
-    values (${bill.id}, ${plan.id}, ${plan.user_id}, ${bill.due}, ${bill.currency}, ${outcome}, ${bill.attempts},
-            ${bill.periodStart}, ${outcome === "paid" ? new Date() : null}, ${bill.createdAt})
-    on conflict (id) do update set
-      status = case when subscription_invoices.status = 'paid' then 'paid' else excluded.status end,
-      attempts = greatest(subscription_invoices.attempts, excluded.attempts),
-      paid_at = coalesce(subscription_invoices.paid_at, excluded.paid_at)`;
+/**
+ * Writes a bill down and books a paid renewal, both or neither. Returns false if there was nothing new
+ * in it, so a bill that is reported twice is booked and announced once. "Paid" is final: a late message
+ * about an earlier failed attempt must not hide it.
+ */
+async function record(ctx: Context, plan: PlanRow, bill: Bill): Promise<boolean> {
+  const paid = bill.paid > 0;
+  // Nothing to pay (a skipped week), or not tried yet.
+  if (bill.due === 0 || (!paid && bill.attempts === 0)) return false;
+  return (await ctx.sql.begin(async (tx) => {
+    const [news] = await tx`
+      insert into subscription_invoices (id, subscription_id, user_id, amount, currency, status, attempts, period_start, paid_at, at)
+      values (${bill.id}, ${plan.id}, ${plan.user_id}, ${bill.due}, ${bill.currency}, ${paid ? "paid" : "failed"}, ${bill.attempts},
+              ${bill.periodStart}, ${paid ? new Date() : null}, ${bill.createdAt})
+      on conflict (id) do update set status = excluded.status, attempts = excluded.attempts, paid_at = excluded.paid_at
+        where subscription_invoices.status <> 'paid' and (excluded.status = 'paid' or excluded.attempts > subscription_invoices.attempts)
+      returning id`;
+    if (!news) return false;
+    // The first bill is booked by the checkout.
+    if (paid && !bill.first) {
+      const [entry] = await tx<{ id: number }[]>`
+        insert into ledger_entries (key, user_id, order_id, kind)
+        values (${`invoice:${bill.id}`}, ${plan.user_id}, ${plan.order_id}, 'invoice') returning id`;
+      await tx`
+        insert into ledger_lines (entry_id, account, currency, amount) values
+          (${entry!.id}, 'provider:stripe', ${bill.currency}, ${bill.paid}),
+          (${entry!.id}, 'subscriptions', ${bill.currency}, ${-bill.paid})`;
+    }
+    return true;
+  })) as boolean;
 }
 
-/** Books a renewal once, however often it is reported. The first bill is booked by the checkout. */
-async function bookRenewal(ctx: Context, plan: PlanRow, bill: Bill): Promise<void> {
-  if (bill.first || bill.paid === 0) return;
-  await ctx.sql.begin(async (tx) => {
-    const [entry] = await tx<{ id: number }[]>`
-      insert into ledger_entries (key, user_id, order_id, kind)
-      values (${`invoice:${bill.id}`}, ${plan.user_id}, ${plan.order_id}, 'invoice') on conflict (key) do nothing returning id`;
-    if (!entry) return;
-    await tx`
-      insert into ledger_lines (entry_id, account, currency, amount) values
-        (${entry.id}, 'provider:stripe', ${bill.currency}, ${bill.paid}),
-        (${entry.id}, 'subscriptions', ${bill.currency}, ${-bill.paid})`;
+const announce = (ctx: Context, plan: PlanRow, after: PlanRow, source: "webhook" | "server", bill: Bill | null) =>
+  logEvent(ctx.sql, { userId: plan.user_id, orderId: plan.order_id }, {
+    source,
+    type: bill ? (bill.paid > 0 ? "plan.renewed" : "plan.payment_failed") : "plan.changed",
+    detail: { from: plan.status, to: after.status, ...(bill ? { amount: bill.due, currency: plan.currency } : {}) },
   });
+
+/** Compares our list of bills with the billing company's, for when a webhook was lost. */
+export async function reconcilePlan(ctx: Context, plan: PlanRow): Promise<PlanRow> {
+  await ctx.sql`update subscriptions set checked_at = now() where id = ${plan.id}`;
+  const missed: Bill[] = [];
+  for (const bill of await ctx.billing.bills(plan)) if ((await record(ctx, plan, bill)) && !bill.first) missed.push(bill);
+  const after = await syncPlan(ctx, plan);
+  for (const bill of missed.reverse()) await announce(ctx, plan, after, "server", bill);
+  return after;
 }
 
-const outcomes: Record<string, "paid" | "failed"> = { "invoice.paid": "paid", "invoice.payment_failed": "failed" };
+/** The plan as the billing company sees it. Bills are compared too, if that was not done just now. */
+export async function refreshPlan(ctx: Context, plan: PlanRow): Promise<PlanRow> {
+  const fresh = plan.checked_at && Date.now() - plan.checked_at.getTime() < patience;
+  return fresh || !plan.provider_ref ? syncPlan(ctx, plan) : reconcilePlan(ctx, plan);
+}
 
 export async function onBillingEvent(ctx: Context, type: string, payload: unknown): Promise<string> {
   const event = readBillingEvent(payload);
   if (!event) return "not about a subscription";
   const [plan] = await ctx.sql<PlanRow[]>`select * from subscriptions where provider_ref = ${event.subscription}`;
   if (!plan) return "unknown subscription";
-  const outcome = outcomes[type];
-  if (event.bill && outcome) {
-    await saveBill(ctx, plan, event.bill, outcome);
-    if (outcome === "paid") await bookRenewal(ctx, plan, event.bill);
-  }
+  const reported = type === "invoice.paid" || type === "invoice.payment_failed" ? event.bill : null;
+  const news = reported !== null && (await record(ctx, plan, reported));
   const after = await syncPlan(ctx, plan);
-  const renewal = Boolean(event.bill && !event.bill.first && outcome);
-  if (renewal || after.status !== plan.status) {
-    await logEvent(ctx.sql, { userId: plan.user_id, orderId: plan.order_id }, {
-      source: "webhook",
-      type: renewal ? (outcome === "paid" ? "plan.renewed" : "plan.payment_failed") : "plan.changed",
-      detail: {
-        from: plan.status,
-        to: after.status,
-        ...(event.bill ? { amount: event.bill.due, currency: plan.currency } : {}),
-      },
-    });
-  }
+  if (news && !reported.first) await announce(ctx, plan, after, "webhook", reported);
+  else if (after.status !== plan.status) await announce(ctx, plan, after, "webhook", null);
   return `${type}: ${plan.status} -> ${after.status}`;
 }
 
@@ -103,6 +117,8 @@ export async function jumpToNextCharge(ctx: Context, plan: PlanRow): Promise<Pla
     detail: { to: to.toISOString() },
   });
   await ctx.billing.moveClock(fresh, to);
+  // A week of bills may have passed: compare them at the next look.
+  await ctx.sql`update subscriptions set checked_at = null where id = ${plan.id}`;
   return syncPlan(ctx, fresh);
 }
 
@@ -114,6 +130,7 @@ export async function useCard(ctx: Context, plan: PlanRow, card: "good" | "decli
 
 /** Pays the overdue bill with the saved card and brings the plan back. */
 export async function payOverdue(ctx: Context, plan: PlanRow): Promise<PlanRow> {
+  if (!running(plan)) throw new ApiError(409, "plan_not_running");
   await ctx.billing.payOverdue(plan).catch((error: { type?: string; code?: string }) => {
     if (error.type === "StripeCardError") throw new ApiError(402, "declined", { code: error.code });
     throw error;

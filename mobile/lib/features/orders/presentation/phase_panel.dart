@@ -79,7 +79,13 @@ class PhasePanel extends ConsumerWidget {
         return _Say(title, body, actions: [_PayAgain(order)]);
 
       case SentBack(payment: final p):
-        return _Say(t.surplusTitle, t.surplusBody(sum(p.amount)), actions: [_PayAgain(order)]);
+        // Said only when it is true: until the provider confirms, the money is still on its way.
+        final back = p.refunded >= p.captured;
+        return _Say(
+          back ? t.surplusTitle : t.surplusGoing,
+          back ? t.surplusBody(sum(p.amount)) : t.surplusGoingBody(sum(p.amount)),
+          actions: [_PayAgain(order)],
+        );
 
       case MoneyReturned(payment: final p, :final all):
         return _Say(
@@ -102,7 +108,11 @@ class PhasePanel extends ConsumerWidget {
       case CannotPay(:final code, :final detail):
         return _Say(
           t.refusedTitle,
-          code == 'order_closed' ? t.refusedClosed : t.refusedOther('${detail['code'] ?? code}'),
+          switch (code) {
+            'order_closed' => t.refusedClosed,
+            'payment_underway' => t.refusedUnderway,
+            _ => t.refusedOther('${detail['code'] ?? code}'),
+          },
           actions: [if (code != 'order_closed') _PayAgain(order)],
         );
     }

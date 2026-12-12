@@ -118,6 +118,7 @@
       }
     }
   },
+  "slotGone": "That delivery time has passed. We picked the next one, please check it.",
   "priceChanged": "The price has changed to {price}. Please check the order again.",
   "@priceChanged": {
     "placeholders": {
@@ -199,10 +200,20 @@
       }
     }
   },
+  "surplusGoing": "This payment came too late. We are returning it",
+  "surplusGoingBody": "{price} is on its way back. You do not have to do anything.",
+  "@surplusGoingBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "brokenTitle": "We do not know the result yet",
   "brokenBody": "The connection is too weak. Do not pay again: continue when it is back, and we will find this payment.",
   "refusedTitle": "This order cannot be paid",
   "refusedClosed": "It is already paid or canceled.",
+  "refusedUnderway": "The bank is still working on your last payment. Please wait for its answer.",
   "refusedOther": "The payment company refused the request ({code}).",
   "@refusedOther": {
     "placeholders": {
@@ -262,6 +273,8 @@
     }
   },
   "refundAll": "Return the whole order",
+  "refundAlready": "The money for this has already been returned.",
+  "refundUnderway": "The refund is already on its way.",
   "refundDone": "{price} returned",
   "@refundDone": {
     "placeholders": {

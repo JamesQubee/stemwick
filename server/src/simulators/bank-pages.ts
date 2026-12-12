@@ -74,7 +74,7 @@ function page(p: SimPayment, lang: "ru" | "en") {
           ${open
             ? html`<form method="post">
                 <button class="yes" name="answer" value="pay">${t.pay}</button>
-                <button class="no" name="answer" value="refuse">${t.refuse}</button>
+                ${p.provider === "payos" ? "" : html`<button class="no" name="answer" value="refuse">${t.refuse}</button>`}
               </form>`
             : p.status === "expired"
               ? html`<form method="post"><button class="no" name="answer" value="late">${t.late}</button></form>`

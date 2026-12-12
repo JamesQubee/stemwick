@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from "vitest";
+import { slotIn } from "../src/orders.ts";
 import { openShop } from "./shop.ts";
 
 const shop = openShop();
@@ -24,7 +25,7 @@ const bouquet = {
   wrap: "kraft",
   ribbon: "raspberry",
   note: "",
-  slot: "2027-01-05T12",
+  slot: slotIn(2),
 };
 
 describe("over HTTP", () => {

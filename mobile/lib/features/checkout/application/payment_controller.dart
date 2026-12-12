@@ -6,14 +6,18 @@ import 'package:payflow/payflow.dart';
 
 import '../../../app/services.dart';
 import '../../../core/region.dart';
+import '../../../shared/attention.dart';
 import '../../orders/application/orders_controller.dart';
 import '../../orders/domain/order.dart';
+import '../data/methods_repository.dart';
 import '../data/payment_gateway.dart';
 import '../domain/device_window.dart';
 import '../domain/method.dart';
 
 /// What a payment looks like on this device. Set in `main()`, replaced in tests.
 final deviceWindowProvider = Provider<DeviceWindow>((_) => throw UnimplementedError('set in main()'));
+
+final methodsRepositoryProvider = Provider((ref) => MethodsRepository(ref.watch(apiProvider)));
 
 /// The one payment this device is busy with.
 class PaymentController extends Notifier<FlowStep> {
@@ -25,6 +29,7 @@ class PaymentController extends Notifier<FlowStep> {
       gateway: HttpPaymentGateway(ref.watch(apiProvider)),
       window: ref.watch(deviceWindowProvider),
       store: PrefsPendingStore(ref.watch(preferencesProvider)),
+      wait: ref.watch(attentionProvider).rest,
     );
     final flow = _flow;
     final steps = flow.steps.listen(_onStep);
@@ -85,8 +90,7 @@ final methodsProvider = FutureProvider.autoDispose.family<List<MethodOffer>, Met
     OrderKind.plan => 'plan',
     OrderKind.classSeat => 'class',
   };
-  final answer = await ref.watch(apiProvider).open('/methods?region=${where.region.code}&kind=$kind') as List<Object?>;
-  final offers = [for (final o in answer) MethodOffer.fromJson(o! as Map<String, Object?>)];
+  final offers = await ref.watch(methodsRepositoryProvider).offers(where.region, kind);
   final window = ref.watch(deviceWindowProvider);
   final usable = <MethodOffer>[];
   for (final o in offers) {

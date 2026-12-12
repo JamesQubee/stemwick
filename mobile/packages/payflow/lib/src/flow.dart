@@ -83,15 +83,19 @@ class PaymentFlow {
 
   bool get busy => step is Starting || step is Confirming;
 
+  /// The payment whose window is open now. A second window for it would be a second chance to pay.
+  String? _openFor;
+
   void _go(int run, FlowStep next) {
     if (run != _run || _steps.isClosed) return;
     _step = next;
     _steps.add(next);
   }
 
-  /// The "Pay" button. A second tap while the first is being worked on does nothing.
+  /// The "Pay" button. A second tap while the first is being worked on does nothing. Another order may
+  /// go first: the bank can take days over some payments, and the server watches those by itself.
   Future<void> pay({required String orderId, required String method}) async {
-    if (busy) return;
+    if (busy && _orderOf(_step) == orderId) return;
     final run = ++_run;
     _go(run, Starting(orderId));
     final pending = PendingPayment(orderId: orderId, method: method, requestKey: _newKey());
@@ -127,7 +131,7 @@ class PaymentFlow {
   /// Continues a payment that the server knows but this flow does not: opened on another device, or
   /// before the app's data was cleared.
   Future<void> takeOver(Payment payment, {bool openWindow = true}) async {
-    if (busy) return;
+    if (busy || _openFor == payment.id) return;
     final run = ++_run;
     if (openWindow) return _follow(run, payment, openWindow: true);
     _go(run, Waiting(payment));
@@ -158,6 +162,7 @@ class PaymentFlow {
 
   void reset() {
     _run++;
+    _openFor = null;
     _go(_run, const Idle());
     unawaited(store.write(null));
   }
@@ -185,6 +190,8 @@ class PaymentFlow {
     _go(run, Waiting(payment));
     if (!openWindow && payment.action is! QrAction) return;
 
+    if (_openFor == payment.id) return;
+    _openFor = payment.id;
     final WindowResult? result;
     try {
       result = await window.open(payment);
@@ -198,6 +205,12 @@ class PaymentFlow {
       if (known == null) return;
       if (known.state.isFinal) return _finish(run, known);
       return _go(run, Broken(payment.orderId, e.code, e.detail));
+    } on Object {
+      // The window could not be shown. The payment stays open and "Continue" tries again.
+      _openFor = null;
+      return recheck();
+    } finally {
+      if (_openFor == payment.id) _openFor = null;
     }
     if (run != _run) return;
     switch (result) {

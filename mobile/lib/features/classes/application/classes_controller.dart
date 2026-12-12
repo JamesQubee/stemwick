@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:payflow/payflow.dart' show UnknownOutcome;
 
 import '../../../app/services.dart';
 import '../../../core/money.dart';
+import '../../../shared/attention.dart';
 import '../../bouquet/application/bouquet_controller.dart';
 import '../../orders/application/orders_controller.dart';
 import '../../orders/domain/order.dart';
@@ -16,22 +16,9 @@ final classesRepositoryProvider = Provider((ref) => ClassesRepository(ref.watch(
 final classInfosProvider = FutureProvider((ref) => ref.watch(classesRepositoryProvider).infos());
 
 /// The timetable with all seats, read again every few seconds: other people take seats too.
-final sessionsProvider = StreamProvider.autoDispose<List<ClassSession>>((ref) async* {
-  final repository = ref.watch(classesRepositoryProvider);
-  var alive = true;
-  ref.onDispose(() => alive = false);
-  var loaded = false;
-  while (alive) {
-    try {
-      final sessions = await repository.sessions();
-      loaded = true;
-      yield sessions;
-    } on UnknownOutcome {
-      if (!loaded) rethrow;
-    }
-    await Future<void>.delayed(const Duration(seconds: 4));
-  }
-});
+final sessionsProvider = StreamProvider.autoDispose<List<ClassSession>>(
+  (ref) => poll(ref, ref.watch(classesRepositoryProvider).sessions, every: (_) => const Duration(seconds: 4)),
+);
 
 /// Null until the timetable is here, or if the class has begun.
 final sessionProvider = Provider.autoDispose.family<ClassSession?, String>(

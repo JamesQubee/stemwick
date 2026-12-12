@@ -38,6 +38,10 @@ async function pricesOf(ctx: Context, currency: Currency, items: string[]): Prom
   return new Map(rows.map((r) => [r.item_id, r.amount]));
 }
 
+const deliveryHours = new Set(["10", "14", "18"]);
+/** A delivery slot [days] from now, for the lab and the tests. */
+export const slotIn = (days: number) => `${new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)}T14`;
+
 type Quote = { currency: Currency; lines: OrderLine[]; amount: number; detail: Record<string, unknown> };
 
 /** What an order costs, at the shop's own prices. */
@@ -51,6 +55,10 @@ export async function quote(ctx: Context, userId: string, input: Wanted): Promis
     for (const s of input.stems) merged.set(s.item, (merged.get(s.item) ?? 0) + s.qty);
     wanted = [...merged].map(([item, qty]) => ({ item, qty }));
     wanted.push({ item: "extra:wrap", qty: 1 }, { item: "extra:delivery", qty: 1 });
+    const day = Date.parse(`${input.slot.slice(0, 10)}T00:00Z`);
+    const ahead = (day - Date.now()) / 86_400_000;
+    // Two days of slack for time zones; the app only offers the next few days.
+    if (!(ahead > -2 && ahead < 14) || !deliveryHours.has(input.slot.slice(11))) throw new ApiError(409, "slot_gone");
     detail = { wrap: input.wrap, ribbon: input.ribbon, note: input.note, slot: input.slot };
   } else if (input.kind === "plan") {
     wanted = [{ item: `plan:${input.size}`, qty: 1 }];

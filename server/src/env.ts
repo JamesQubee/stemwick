@@ -23,4 +23,6 @@ export const config = {
   lab: env.PAYMENT_LAB !== "off",
 };
 
-if (config.serverless && !env.APP_SECRET) throw new Error("APP_SECRET is required in production.");
+if (config.serverless) {
+  for (const name of ["APP_SECRET", "CRON_SECRET"]) if (!env[name]) throw new Error(`${name} is required in production.`);
+}

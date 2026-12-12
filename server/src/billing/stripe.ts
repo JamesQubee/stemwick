@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
+import { ApiError } from "../errors.ts";
 import { factsOfIntent, stripe } from "../providers/stripe.ts";
-import type { Billing, BillingState, PlanRow, PlanStatus } from "./types.ts";
+import { type Billing, type BillingState, billOf, type PlanRow, type PlanStatus } from "./types.ts";
 
 const productId = "stemwick_weekly_flowers";
 const seconds = (d: Date) => Math.floor(d.getTime() / 1000);
@@ -109,7 +110,13 @@ export const stripeBilling: Billing = {
   },
 
   async moveClock(plan, to) {
-    await stripe().testHelpers.testClocks.advance(plan.clock_ref!, { frozen_time: seconds(to) });
+    await stripe()
+      .testHelpers.testClocks.advance(plan.clock_ref!, { frozen_time: seconds(to) })
+      .catch(async (error) => {
+        // Two presses at once: the second finds the clock already moving.
+        if (await this.clockBusy(plan)) throw new ApiError(409, "clock_busy");
+        throw error;
+      });
   },
 
   async clockBusy(plan) {
@@ -134,6 +141,11 @@ export const stripeBilling: Billing = {
   async payOverdue(plan) {
     const invoice = await overdueInvoice(plan);
     if (invoice) await stripe().invoices.pay(invoice.id!, {}, { idempotencyKey: `pay_${invoice.id}_${invoice.attempt_count}` });
+  },
+
+  async bills(plan) {
+    const list = await stripe().invoices.list({ subscription: plan.provider_ref!, limit: 12 });
+    return list.data.map(billOf).filter((b) => b !== null);
   },
 
   async renewalsPaid(plan) {

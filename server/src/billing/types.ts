@@ -18,6 +18,7 @@ export type PlanRow = {
   period_end: Date | null;
   skip_next: boolean;
   card_label: string | null;
+  checked_at: Date | null;
   created_at: Date;
   updated_at: Date;
 };
@@ -63,8 +64,33 @@ export interface Billing {
   overdue(plan: PlanRow): Promise<{ bill: string; amount: number; clientSecret: string | null } | null>;
   /** Charges the overdue bill to the saved card. */
   payOverdue(plan: PlanRow): Promise<void>;
+  /** The latest bills, to find those whose webhook never came. */
+  bills(plan: PlanRow): Promise<Bill[]>;
   /** All renewals charged so far, by the company's own books. */
   renewalsPaid(plan: PlanRow): Promise<number>;
+}
+
+const subscriptionOf = (invoice: any): string | undefined => {
+  const sub = invoice.parent?.subscription_details?.subscription;
+  return typeof sub === "string" ? sub : sub?.id;
+};
+
+/** An invoice in Stripe's shape; null if it is not for a subscription. */
+export function billOf(invoice: any): Bill | null {
+  const subscription = subscriptionOf(invoice);
+  return subscription
+    ? {
+        id: invoice.id,
+        subscription,
+        first: invoice.billing_reason === "subscription_create",
+        due: invoice.amount_due,
+        paid: invoice.amount_paid,
+        currency: String(invoice.currency).toUpperCase(),
+        attempts: invoice.attempt_count,
+        periodStart: new Date(invoice.period_start * 1000),
+        createdAt: new Date(invoice.created * 1000),
+      }
+    : null;
 }
 
 /** Reads the bill or the subscription id out of a billing webhook. */
@@ -72,22 +98,6 @@ export function readBillingEvent(payload: unknown): { subscription: string; bill
   const o = (payload as { data?: { object?: any } }).data?.object;
   if (!o) return null;
   if (o.object === "subscription") return { subscription: o.id, bill: null };
-  if (o.object !== "invoice") return null;
-  const sub = o.parent?.subscription_details?.subscription;
-  const subscription: string | undefined = typeof sub === "string" ? sub : sub?.id;
-  if (!subscription) return null;
-  return {
-    subscription,
-    bill: {
-      id: o.id,
-      subscription,
-      first: o.billing_reason === "subscription_create",
-      due: o.amount_due,
-      paid: o.amount_paid,
-      currency: String(o.currency).toUpperCase(),
-      attempts: o.attempt_count,
-      periodStart: new Date(o.period_start * 1000),
-      createdAt: new Date(o.created * 1000),
-    },
-  };
+  const bill = o.object === "invoice" ? billOf(o) : null;
+  return bill && { subscription: bill.subscription, bill };
 }

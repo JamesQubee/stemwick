@@ -16,9 +16,10 @@ import { drain, receive } from "./payments/inbox.ts";
 import { currencyOf, methodsFor } from "./payments/methods.ts";
 import { refundPayment } from "./payments/refund.ts";
 import type { OrderRow, PaymentRow, ProviderName } from "./payments/rows.ts";
-import { logEvent, sweep } from "./payments/settle.ts";
+import { logEvent } from "./payments/settle.ts";
 import { cancelPayment, findOrder, refresh, startPayment } from "./payments/start.ts";
-import { changePlan, findPlan, jumpToNextCharge, payOverdue, syncPlan, useCard } from "./plans.ts";
+import { sweep } from "./payments/sweep.ts";
+import { changePlan, findPlan, jumpToNextCharge, payOverdue, refreshPlan, useCard } from "./plans.ts";
 import { BadSignature } from "./providers/types.ts";
 import { bankPages } from "./simulators/bank-pages.ts";
 import { feed, orderViews, paymentView, planView } from "./views.ts";
@@ -100,9 +101,10 @@ export function makeApp(ctx: Context) {
   api.get("/cron/sweep", async (c) => {
     if (config.cronSecret && c.req.header("authorization") !== `Bearer ${config.cronSecret}`) throw new ApiError(401, "signed_out");
     const processed = await drain(ctx, undefined, 100);
-    const returned = await sweep(ctx);
+    const swept = await sweep(ctx);
     await ctx.sql`delete from usage_limits where slot < now() - interval '2 days'`;
-    return c.json({ processed, returned });
+    await ctx.sql`delete from webhook_inbox where received_at < now() - interval '30 days'`;
+    return c.json({ processed, swept });
   });
 
   // ---- one visitor, only their own things
@@ -124,6 +126,8 @@ export function makeApp(ctx: Context) {
   };
 
   api.get("/orders", async (c) => {
+    await drain(ctx, c.var.user);
+    await sweep(ctx, c.var.user);
     const orders = await ctx.sql<OrderRow[]>`
       select * from orders where user_id = ${c.var.user} order by created_at desc limit 30`;
     return c.json(await orderViews(ctx, orders));
@@ -137,6 +141,7 @@ export function makeApp(ctx: Context) {
 
   api.get("/orders/:id", async (c) => {
     await drain(ctx, c.var.user);
+    await sweep(ctx, c.var.user);
     const orderId = id(c);
     // A payment that has been silent for too long is looked up at the provider.
     const live = await ctx.sql<{ id: string }[]>`
@@ -189,7 +194,11 @@ export function makeApp(ctx: Context) {
     // The app names the stem, the server knows what it cost.
     const line = body.item ? order.lines.find((l) => l.item === body.item) : undefined;
     if (body.item && !line) throw new ApiError(422, "not_in_order");
-    const after = await refundPayment(ctx, c.var.user, payment.id, { ...(line ? { amount: line.unit } : {}), reason: body.reason, requestKey: keyOf(c) });
+    const after = await refundPayment(ctx, c.var.user, payment.id, {
+      ...(line ? { amount: line.unit, line } : {}),
+      reason: body.reason,
+      requestKey: keyOf(c),
+    });
     return c.json(paymentView(after));
   });
 
@@ -205,13 +214,14 @@ export function makeApp(ctx: Context) {
 
   api.get("/plans", async (c) => {
     await drain(ctx, c.var.user);
+    await sweep(ctx, c.var.user);
     const plans = await ctx.sql<PlanRow[]>`
       select * from subscriptions where user_id = ${c.var.user} and provider_ref is not null order by created_at desc limit 10`;
     return c.json(plans.map(planView));
   });
   api.get("/plans/:id", async (c) => {
     await drain(ctx, c.var.user);
-    const plan = await syncPlan(ctx, await planOf(c));
+    const plan = await refreshPlan(ctx, await planOf(c));
     const bills = await ctx.sql<{ id: string; amount: number; status: string; at: Date; attempts: number }[]>`
       select id, amount, status, at, attempts from subscription_invoices where subscription_id = ${plan.id} order by at desc limit 12`;
     const overdue = plan.status === "past_due" ? await ctx.billing.overdue(plan) : null;
@@ -263,6 +273,7 @@ export function makeApp(ctx: Context) {
   });
   api.get("/lab/audit", async (c) => {
     await limit(ctx, `audit:${c.var.user}`, 120, 60);
+    await sweep(ctx, c.var.user);
     return c.json(await audit(ctx, c.var.user));
   });
   api.post("/lab/faults", async (c) => {
