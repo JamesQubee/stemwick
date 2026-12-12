@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/services.dart';
 import '../../../core/money.dart';
 import '../../../core/region.dart';
+import '../data/catalog_repository.dart';
 import '../domain/bouquet.dart';
 import '../domain/price_list.dart';
 
-final priceListProvider = FutureProvider<PriceList>((ref) => ref.watch(catalogProvider).load());
+final priceListProvider = FutureProvider<PriceList>((ref) => CatalogRepository(ref.watch(apiProvider)).load());
 
 class BouquetController extends Notifier<Bouquet> {
   @override

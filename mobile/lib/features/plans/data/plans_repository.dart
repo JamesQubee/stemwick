@@ -1,8 +1,6 @@
 import '../../../core/api.dart';
 import '../domain/plan.dart';
 
-enum PlanAction { skip, pause, resume, cancel }
-
 class PlansRepository {
   const PlansRepository(this._api);
   final Api _api;

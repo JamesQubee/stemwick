@@ -1,17 +1,9 @@
-# stemwick
+# Stemwick, the app
 
-A new Flutter project.
+See the [README](../README.md) one level up.
 
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- `lib/app`: theme, router, the frame that puts the payment lab beside the phone on wide screens
+- `lib/core`: money, regions, the HTTP client
+- `lib/features/*/{domain,data,application,presentation}`: each layer only knows the ones before it
+- `packages/payflow`: one payment from the button to the result
+- `tool/`: draws the icons and contact sheets of the flowers

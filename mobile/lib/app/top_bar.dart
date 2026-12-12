@@ -43,6 +43,7 @@ class TopBar extends ConsumerWidget {
             IconButton(
               tooltip: context.t.lab,
               onPressed: () => context.push('/lab'),
+              color: Theme.of(context).colorScheme.onSurface,
               icon: const Icon(Icons.science_outlined),
             ),
         ],

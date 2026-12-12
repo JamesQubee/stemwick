@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -272,6 +273,7 @@ class LabScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Palette.stage,
     appBar: AppBar(
+      systemOverlayStyle: SystemUiOverlayStyle.light,
       backgroundColor: Palette.stage,
       surfaceTintColor: Colors.transparent,
       foregroundColor: Palette.onStage,

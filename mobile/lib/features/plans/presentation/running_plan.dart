@@ -6,7 +6,6 @@ import '../../../app/theme.dart';
 import '../../../shared/texts.dart';
 import '../../orders/domain/order.dart' show PlanSize;
 import '../application/plans_controller.dart';
-import '../data/plans_repository.dart';
 import '../domain/plan.dart';
 
 /// A plan the customer already has: the next date, what can be changed, what was charged.

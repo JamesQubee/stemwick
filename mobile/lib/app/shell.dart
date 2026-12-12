@@ -21,7 +21,7 @@ class Shell extends StatelessWidget {
       (Icons.event_seat_outlined, Icons.event_seat, t.navClasses),
       (Icons.receipt_long_outlined, Icons.receipt_long, t.navOrders),
     ];
-    return Scaffold(
+    final page = Scaffold(
       backgroundColor: dark ? Palette.stage : Palette.paper,
       body: tabs,
       bottomNavigationBar: Material(
@@ -75,5 +75,6 @@ class Shell extends StatelessWidget {
         ),
       ),
     );
+    return dark ? StatusBar.onStage(child: page) : StatusBar.onPaper(child: page);
   }
 }

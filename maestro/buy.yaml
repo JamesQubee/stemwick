@@ -1,0 +1,32 @@
+# From the vase to a paid bouquet. Runs on Android and iOS against a server without a Stripe key.
+appId: app.stemwick.shop
+name: Buy a bouquet
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Checkout"
+    timeout: 60000
+- tapOn: "Dusk"
+- waitForAnimationToEnd:
+    timeout: 2500
+- tapOn: "Checkout"
+- extendedWaitUntil:
+    visible: "Your order"
+    timeout: 10000
+- tapOn: "Pay .*"
+- extendedWaitUntil:
+    visible: "The bank refuses"
+    timeout: 15000
+- tapOn: "The bank refuses"
+- extendedWaitUntil:
+    visible: "The payment did not go through"
+    timeout: 20000
+- tapOn: "Pay again"
+- extendedWaitUntil:
+    visible: "The bank approves"
+    timeout: 15000
+- tapOn: "The bank approves"
+- extendedWaitUntil:
+    visible: "Paid. Wrapping your bouquet"
+    timeout: 20000

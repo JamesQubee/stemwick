@@ -9,37 +9,11 @@ import '../../../core/region.dart';
 import '../../orders/application/orders_controller.dart';
 import '../../orders/domain/order.dart';
 import '../data/payment_gateway.dart';
-import '../data/stripe/stripe_window.dart';
-import '../data/stripe/stripe_window_native.dart' if (dart.library.js_interop) '../data/stripe/stripe_window_web.dart';
+import '../domain/device_window.dart';
 import '../domain/method.dart';
-import '../presentation/simulated_card_sheet.dart';
 
-final stripeWindowProvider = Provider<StripeWindow?>((ref) {
-  final key = ref.watch(configProvider).value?.stripeKey;
-  return key == null ? null : makeStripeWindow(publishableKey: key, navigator: ref.watch(navigatorKeyProvider));
-});
-
-/// Picks the window that fits what the server asked for.
-class _Window implements PaymentWindow {
-  const _Window(this._ref);
-  final Ref _ref;
-
-  @override
-  Future<WindowResult?> open(Payment payment) async => switch (payment.action) {
-    final StripeAction action => await _openStripe(payment, action),
-    SimulatedCardAction() => await showSimulatedCard(_ref.read(navigatorKeyProvider), payment),
-    // The code is part of the order screen.
-    QrAction() => null,
-    null => WindowResult.dismissed,
-  };
-
-  Future<WindowResult> _openStripe(Payment payment, StripeAction action) async {
-    await _ref.read(configProvider.future);
-    final window = _ref.read(stripeWindowProvider);
-    if (window == null) throw const Refused('stripe_not_configured');
-    return window.open(payment, action);
-  }
-}
+/// What a payment looks like on this device. Set in `main()`, replaced in tests.
+final deviceWindowProvider = Provider<DeviceWindow>((_) => throw UnimplementedError('set in main()'));
 
 /// The one payment this device is busy with.
 class PaymentController extends Notifier<FlowStep> {
@@ -49,7 +23,7 @@ class PaymentController extends Notifier<FlowStep> {
   FlowStep build() {
     _flow = PaymentFlow(
       gateway: HttpPaymentGateway(ref.watch(apiProvider)),
-      window: _Window(ref),
+      window: ref.watch(deviceWindowProvider),
       store: PrefsPendingStore(ref.watch(preferencesProvider)),
     );
     final flow = _flow;
@@ -113,12 +87,11 @@ final methodsProvider = FutureProvider.autoDispose.family<List<MethodOffer>, Met
   };
   final answer = await ref.watch(apiProvider).open('/methods?region=${where.region.code}&kind=$kind') as List<Object?>;
   final offers = [for (final o in answer) MethodOffer.fromJson(o! as Map<String, Object?>)];
-  await ref.watch(configProvider.future);
-  final window = ref.watch(stripeWindowProvider);
+  final window = ref.watch(deviceWindowProvider);
   final usable = <MethodOffer>[];
   for (final o in offers) {
     final wallet = o.code == 'apple_pay' || o.code == 'google_pay';
-    if (!wallet || (window != null && await window.supports(o.code))) usable.add(o);
+    if (!wallet || await window.supports(o.code)) usable.add(o);
   }
   return usable;
 });

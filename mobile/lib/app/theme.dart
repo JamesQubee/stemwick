@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Two worlds: a dark stage where the flowers are lit like an old still life, and light paper for
@@ -142,3 +143,17 @@ const stageLight = RadialGradient(
   colors: [Palette.stageLit, Palette.stage, Color(0xFF0A0F0C)],
   stops: [0, .62, 1],
 );
+
+/// Clock and battery in a colour that can be read on the page below them.
+class StatusBar extends StatelessWidget {
+  const StatusBar.onStage({super.key, required this.child}) : _style = SystemUiOverlayStyle.light;
+  const StatusBar.onPaper({super.key, required this.child}) : _style = SystemUiOverlayStyle.dark;
+  final SystemUiOverlayStyle _style;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion(
+    value: _style.copyWith(statusBarColor: Colors.transparent, systemNavigationBarColor: Colors.transparent),
+    child: child,
+  );
+}

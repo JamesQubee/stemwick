@@ -31,50 +31,52 @@ class SheetPage extends StatelessWidget {
   static const _slide = Duration(milliseconds: 520);
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Palette.stage,
-    body: LayoutBuilder(
-      builder: (context, box) {
-        final edge = (box.maxHeight * stageShare).clamp(190.0, 520.0);
-        final safe = MediaQuery.paddingOf(context).top;
-        return Stack(
-          children: [
-            AnimatedPositioned(
-              duration: _slide,
-              curve: Curves.easeOutCubic,
-              top: 0,
-              left: 0,
-              right: 0,
-              height: edge + _overlap,
-              child: DecoratedBox(
-                decoration: const BoxDecoration(gradient: stageLight),
-                child: OnStage(
-                  child: Padding(
-                    // Below the name of the shop on tabs; a back arrow leaves the middle free.
-                    padding: EdgeInsets.only(top: safe + (top == null ? 10 : 46), bottom: _overlap + 4),
-                    child: stage,
+  Widget build(BuildContext context) => StatusBar.onStage(
+    child: Scaffold(
+      backgroundColor: Palette.stage,
+      body: LayoutBuilder(
+        builder: (context, box) {
+          final edge = (box.maxHeight * stageShare).clamp(190.0, 520.0);
+          final safe = MediaQuery.paddingOf(context).top;
+          return Stack(
+            children: [
+              AnimatedPositioned(
+                duration: _slide,
+                curve: Curves.easeOutCubic,
+                top: 0,
+                left: 0,
+                right: 0,
+                height: edge + _overlap,
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(gradient: stageLight),
+                  child: OnStage(
+                    child: Padding(
+                      // Below the name of the shop on tabs; a back arrow leaves the middle free.
+                      padding: EdgeInsets.only(top: safe + (top == null ? 10 : 46), bottom: _overlap + 4),
+                      child: stage,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: safe,
-              child: OnStage(child: top ?? _BackRow(title)),
-            ),
-            AnimatedPositioned(
-              duration: _slide,
-              curve: Curves.easeOutCubic,
-              top: edge,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: _Paper(footer: footer, children: children),
-            ),
-          ],
-        );
-      },
+              Positioned(
+                left: 0,
+                right: 0,
+                top: safe,
+                child: OnStage(child: top ?? _BackRow(title)),
+              ),
+              AnimatedPositioned(
+                duration: _slide,
+                curve: Curves.easeOutCubic,
+                top: edge,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: _Paper(footer: footer, children: children),
+              ),
+            ],
+          );
+        },
+      ),
     ),
   );
 }

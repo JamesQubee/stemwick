@@ -30,10 +30,12 @@ class ChoicePill extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (leading != null) ...[leading!, const SizedBox(width: 8)],
-                  Text(
-                    label,
-                    style: Theme.of(context).textTheme.titleMedium!
-                        .copyWith(fontSize: 15, color: selected ? scheme.surface : scheme.onSurface),
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.titleMedium!
+                          .copyWith(fontSize: 15, color: selected ? scheme.surface : scheme.onSurface),
+                    ),
                   ),
                 ],
               ),

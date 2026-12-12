@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api.dart';
-import '../features/bouquet/data/catalog_repository.dart';
 
 /// The outside world, in one place. Tests replace these and nothing else.
 
@@ -39,8 +38,6 @@ final apiProvider = Provider<Api>((ref) {
   ref.onDispose(api.close);
   return api;
 });
-
-final catalogProvider = Provider((ref) => CatalogRepository(ref.watch(apiProvider)));
 
 class AppConfig {
   const AppConfig({required this.stripeKey, required this.cardsSimulated, required this.lab});

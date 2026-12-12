@@ -17,6 +17,9 @@ enum PlanStatus {
   };
 }
 
+/// What the customer can do with a plan.
+enum PlanAction { skip, pause, resume, cancel }
+
 class PlanBill {
   const PlanBill({required this.id, required this.amount, required this.paid, required this.at});
   final String id;
