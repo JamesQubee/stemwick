@@ -53,7 +53,7 @@ class Receipt extends StatelessWidget {
         row(Text(t.total, style: strong), context.price(total), strong),
         if (returned != null && returned!.amount > 0)
           row(
-            Text(t.statusRefunded, style: plain),
+            Text(t.receiptReturned, style: plain),
             context.price(Money(-returned!.amount, returned!.currency)),
             plain.copyWith(color: Palette.leaf),
           ),

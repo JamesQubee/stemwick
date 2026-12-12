@@ -40,7 +40,8 @@ class _WeeklyScreenState extends ConsumerState<WeeklyScreen> {
     final draft = ref.watch(planProvider);
     final plan = loaded.value;
     final size = plan?.size ?? draft.size;
-    final waiting = !loaded.hasValue;
+    // "No plan" may be old news right after subscribing, so it is not shown while a newer answer is on its way.
+    final waiting = !loaded.hasValue || (plan == null && loaded.isLoading);
     return SheetPage(
       top: const TopBar(),
       stageShare: .42,

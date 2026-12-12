@@ -124,6 +124,23 @@ void main() {
     expect((f.step as Finished).succeeded, isTrue);
   });
 
+  test('the window waits for its page, the first step does not', () async {
+    window.onOpen = () {
+      shop.state = PaymentState.paid;
+      return WindowResult.done;
+    };
+    final page = Completer<void>();
+    final f = flow();
+    final paying = f.pay(orderId: 'o1', method: 'card', stage: page.future);
+    expect(f.step, isA<Starting>());
+    await pumpEventQueue();
+    expect(window.opened, 0);
+    page.complete();
+    await paying;
+    expect(window.opened, 1);
+    expect(f.step, isA<Finished>());
+  });
+
   test('a double tap starts one payment', () async {
     window.onOpen = () {
       shop.state = PaymentState.paid;

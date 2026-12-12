@@ -87,6 +87,24 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a new subscription is there at once, and a failed charge is not hidden above the scroll', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, 'Weekly');
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Subscribe for')).last);
+    await wait(tester);
+    expect(find.text('The first bouquet is paid'), findsOneWidget);
+    await tap(tester, 'To my subscription');
+    expect(find.text('Active'), findsOneWidget);
+
+    // The button for the jump is at the lower end of the page.
+    await tap(tester, 'Go to the next charge');
+    final notice = find.text('The card did not work, the flowers still come');
+    expect(notice.hitTestable(), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('a refused card keeps the bouquet, the second one pays', (tester) async {
     await open(tester, bank: [false, true]);
     await tap(tester, 'Checkout');

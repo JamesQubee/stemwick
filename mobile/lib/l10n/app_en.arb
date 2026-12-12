@@ -293,6 +293,7 @@
   "statusHeld": "Deposit held",
   "statusPart": "Partly returned",
   "statusRefunded": "Returned",
+  "receiptReturned": "Returned",
   "statusCanceled": "Canceled",
   "plansTitle": "Flowers every week",
   "plansBody": "The florist chooses what is best this week. Skip, pause or stop at any time.",

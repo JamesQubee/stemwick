@@ -13,6 +13,9 @@ class FakeShop {
   final payments = <String, Json>{};
   final keys = <String, String>{};
 
+  /// The weekly plan, once its first bouquet is paid.
+  Json? plan;
+
   /// Every request that reached the network, e.g. "POST /orders/o1/pay".
   final log = <String>[];
 
@@ -32,6 +35,9 @@ class FakeShop {
     'stem:eucalyptus': 260,
     'extra:wrap': 300,
     'extra:delivery': 590,
+    'plan:s': 2400,
+    'plan:m': 3400,
+    'plan:l': 4900,
   };
 
   late final client = MockClient((request) async {
@@ -56,7 +62,7 @@ class FakeShop {
         200,
         {
           'stripe': {'publishableKey': null, 'simulated': true},
-          'lab': false,
+          'lab': true,
         },
       ),
       (_, ['catalog']) => (
@@ -78,7 +84,17 @@ class FakeShop {
         ],
       ),
       (_, ['feed']) => (200, <Object>[]),
-      (_, ['plans']) => (200, <Object>[]),
+      ('GET', ['plans']) => (200, [?plan]),
+      ('GET', ['plans', _]) => (200, plan!),
+      // The card on file stops working here: the next charge fails.
+      ('POST', ['plans', _, 'jump']) => (
+        200,
+        plan = {
+          ...plan!,
+          'status': 'past_due',
+          'overdue': {'amount': plan!['amount']},
+        },
+      ),
       (_, ['classes']) => (200, <Object>[]),
       ('GET', ['orders']) => (200, [for (final id in orders.keys) _order(id)]),
       ('POST', ['orders']) => _create(body),
@@ -90,10 +106,14 @@ class FakeShop {
   }
 
   (int, Object) _create(Json body) {
+    final size = body['size'];
     final lines = [
-      for (final s in (body['stems']! as List<Object?>).cast<Json>())
-        {'item': s['item'], 'qty': s['qty'], 'unit': _priceOf(s['item']! as String)},
-      for (final extra in const ['extra:wrap', 'extra:delivery']) {'item': extra, 'qty': 1, 'unit': prices[extra]},
+      if (size != null) {'item': 'plan:$size', 'qty': 1, 'unit': prices['plan:$size']},
+      if (size == null) ...[
+        for (final s in (body['stems']! as List<Object?>).cast<Json>())
+          {'item': s['item'], 'qty': s['qty'], 'unit': _priceOf(s['item']! as String)},
+        for (final extra in const ['extra:wrap', 'extra:delivery']) {'item': extra, 'qty': 1, 'unit': prices[extra]},
+      ],
     ];
     final amount = lines.fold(0, (sum, l) => sum + (l['qty']! as int) * (l['unit']! as int));
     if (amount != body['expected']) {
@@ -109,13 +129,15 @@ class FakeShop {
     orders[id] = {
       'id': id,
       'number': 1000 + orders.length + 1,
-      'kind': 'shop',
+      'kind': body['kind'],
       'region': 'EU',
       'currency': 'EUR',
       'amount': amount,
       'status': 'open',
       'lines': lines,
-      'detail': {'wrap': body['wrap'], 'ribbon': body['ribbon'], 'slot': body['slot']},
+      'detail': size == null
+          ? {'wrap': body['wrap'], 'ribbon': body['ribbon'], 'slot': body['slot']}
+          : {'size': size, 'everyWeeks': body['everyWeeks']},
       'createdAt': '2026-12-12T09:00:00Z',
     };
     return (201, _order(id));
@@ -158,7 +180,21 @@ class FakeShop {
       'errorCode': good ? null : 'insufficient_funds',
       'action': null,
     };
-    if (good) orders[p['orderId']]!['status'] = 'confirmed';
+    if (!good) return;
+    final order = orders[p['orderId']]!..['status'] = 'confirmed';
+    if (order['kind'] != 'plan') return;
+    final detail = order['detail']! as Json;
+    plan = {
+      'id': 'plan-1',
+      'orderId': order['id'],
+      'size': detail['size'],
+      'everyWeeks': detail['everyWeeks'],
+      'amount': order['amount'],
+      'currency': 'EUR',
+      'status': 'active',
+      'nextChargeAt': '2026-12-19T09:00:00Z',
+      'card': 'Visa •••• 4242',
+    };
   }
 }
 

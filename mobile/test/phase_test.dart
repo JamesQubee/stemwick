@@ -51,6 +51,16 @@ void main() {
     expect(phaseOf(order([pay(PaymentState.requiresAction)]), step), isA<AwaitCustomer>());
   });
 
+  test('a refusal shows at once, even while the order is still being loaded again', () {
+    final refused = Finished(pay(PaymentState.failed));
+    expect(phaseOf(order([]), refused), isA<Declined>());
+    expect(phaseOf(order([pay(PaymentState.requiresAction)]), refused), isA<Declined>());
+    final closed = Finished(pay(PaymentState.canceled));
+    expect(phaseOf(order([pay(PaymentState.requiresAction)]), closed), isA<ChooseMethod>());
+    // Once the order knows more than the flow, the order is right.
+    expect(phaseOf(order([pay(PaymentState.paid)], status: OrderStatus.confirmed), refused), isA<Secured>());
+  });
+
   test('money that came too late is shown as sent back, and the order can still be paid', () {
     expect(phaseOf(order([pay(PaymentState.refunded, surplus: true)]), const Idle()), isA<SentBack>());
   });

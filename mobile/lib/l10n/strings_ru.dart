@@ -511,6 +511,9 @@ class StringsRu extends Strings {
   String get statusRefunded => 'Возвращён';
 
   @override
+  String get receiptReturned => 'Возвращено';
+
+  @override
   String get statusCanceled => 'Отменён';
 
   @override

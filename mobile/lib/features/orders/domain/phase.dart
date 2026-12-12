@@ -88,17 +88,22 @@ Phase phaseOf(Order order, FlowStep step) {
       return AskingBank(offline: offline);
     case Broken(:final orderId, :final code, :final detail) when orderId == order.id:
       return code == 'offline' ? const Unknown() : CannotPay(code, detail);
-    case Finished(:final payment) when payment.orderId == order.id && payment.state.isSecured && !payment.surplus:
+    case Finished(:final payment) when payment.orderId == order.id:
       // The flow knows before the order has been loaded again.
-      return Secured(payment);
+      final known = order.payments.where((p) => p.id == payment.id).firstOrNull;
+      if (known != null && known.state.isFinal) return _fromServer(order);
+      return payment.state.isSecured && !payment.surplus ? Secured(payment) : _after(payment);
     default:
       return _fromServer(order);
   }
 }
 
-Phase _fromServer(Order order) {
-  final last = order.latest;
-  if (last == null) return const ChooseMethod();
+Phase _fromServer(Order order) => switch (order.latest) {
+  null => const ChooseMethod(),
+  final last => _after(last),
+};
+
+Phase _after(Payment last) {
   if (last.surplus) return SentBack(last);
   return switch (last.state) {
     PaymentState.failed => Declined(last),

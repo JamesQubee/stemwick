@@ -53,7 +53,8 @@ class PaymentController extends Notifier<FlowStep> {
     if (orderId != null) ref.invalidate(orderProvider(orderId));
   }
 
-  Future<void> pay(String orderId, String method) => _flow.pay(orderId: orderId, method: method);
+  Future<void> pay(String orderId, String method, {Future<void>? stage}) =>
+      _flow.pay(orderId: orderId, method: method, stage: stage);
   Future<void> recheck() => _flow.recheck();
   Future<void> retry() => _flow.retry();
 

@@ -510,6 +510,9 @@ class StringsEn extends Strings {
   String get statusRefunded => 'Returned';
 
   @override
+  String get receiptReturned => 'Returned';
+
+  @override
   String get statusCanceled => 'Canceled';
 
   @override

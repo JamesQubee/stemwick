@@ -995,6 +995,12 @@ abstract class Strings {
   /// **'Returned'**
   String get statusRefunded;
 
+  /// No description provided for @receiptReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get receiptReturned;
+
   /// No description provided for @statusCanceled.
   ///
   /// In en, this message translates to:

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +23,20 @@ class _RunningPlanState extends ConsumerState<RunningPlan> {
   bool _busy = false;
 
   Plan get plan => widget.plan;
+
+  @override
+  void didUpdateWidget(RunningPlan old) {
+    super.didUpdateWidget(old);
+    if (old.plan.status != PlanStatus.pastDue && plan.status == PlanStatus.pastDue) {
+      // The notice appears above everything else; whoever has scrolled down would never see it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final position = Scrollable.of(context).position;
+        if (MediaQuery.disableAnimationsOf(context)) return position.jumpTo(0);
+        unawaited(position.animateTo(0, duration: const Duration(milliseconds: 520), curve: Curves.easeOutCubic));
+      });
+    }
+  }
 
   Future<void> _do(Future<void> Function(PlanController c) work) async {
     if (_busy) return;

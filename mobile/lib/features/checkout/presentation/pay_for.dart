@@ -7,13 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../orders/domain/order.dart';
 import '../application/payment_controller.dart';
 
-/// Opens the page of a new order and starts paying for it.
+/// Starts paying for a new order and opens its page.
 ///
-/// The page comes first, and the payment waits until it stands: a fast answer would otherwise put the
-/// payment window underneath it.
+/// The payment window waits until the page stands: a fast answer would otherwise put it underneath.
 Future<void> payFor(BuildContext context, WidgetRef ref, Order order, String method, {bool replace = false}) async {
   final router = GoRouter.of(context);
-  final payment = ref.read(paymentProvider.notifier);
+  final stage = Completer<void>();
+  final payment = ref.read(paymentProvider.notifier).pay(order.id, method, stage: stage.future);
   final place = '/orders/${order.id}';
   unawaited(replace ? router.pushReplacement(place) : router.push(place));
   for (var i = 0; i < 30 && router.state.uri.path != place; i++) {
@@ -22,5 +22,6 @@ Future<void> payFor(BuildContext context, WidgetRef ref, Order order, String met
   }
   WidgetsBinding.instance.scheduleFrame();
   await WidgetsBinding.instance.endOfFrame;
-  await payment.pay(order.id, method);
+  stage.complete();
+  await payment;
 }

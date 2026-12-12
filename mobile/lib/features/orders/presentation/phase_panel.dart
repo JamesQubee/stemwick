@@ -14,6 +14,7 @@ import '../../checkout/application/payment_controller.dart';
 import '../../checkout/domain/delivery.dart';
 import '../../checkout/domain/method.dart';
 import '../../checkout/presentation/method_list.dart';
+import '../../plans/application/plans_controller.dart';
 import '../application/orders_controller.dart';
 import '../domain/order.dart';
 import '../domain/phase.dart';
@@ -61,7 +62,7 @@ class PhasePanel extends ConsumerWidget {
         return _Say(t.confirmingTitle, offline ? t.confirmingOffline : t.confirmingBody, busy: true);
 
       case Secured(payment: final p):
-        return _secured(context, p);
+        return _secured(context, ref, p);
 
       case Declined(payment: final p):
         return _Say(
@@ -118,7 +119,7 @@ class PhasePanel extends ConsumerWidget {
     }
   }
 
-  Widget _secured(BuildContext context, Payment p) {
+  Widget _secured(BuildContext context, WidgetRef ref, Payment p) {
     final t = context.t;
     final price = context.price(order.total);
     switch (order.kind) {
@@ -135,7 +136,16 @@ class PhasePanel extends ConsumerWidget {
           t.planPaidTitle,
           t.planPaidBody,
           good: true,
-          actions: [FilledButton(onPressed: () => context.go('/weekly'), child: Text(t.planOpen))],
+          actions: [
+            FilledButton(
+              onPressed: () {
+                // The tab behind this page last heard that there is no plan.
+                ref.invalidate(currentPlanProvider);
+                context.go('/weekly');
+              },
+              child: Text(t.planOpen),
+            ),
+          ],
         );
       case OrderKind.classSeat:
         return _Say(

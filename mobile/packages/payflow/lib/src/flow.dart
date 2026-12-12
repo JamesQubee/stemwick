@@ -94,13 +94,15 @@ class PaymentFlow {
 
   /// The "Pay" button. A second tap while the first is being worked on does nothing. Another order may
   /// go first: the bank can take days over some payments, and the server watches those by itself.
-  Future<void> pay({required String orderId, required String method}) async {
+  ///
+  /// The window does not open before [stage] is done, e.g. until the page it belongs to is on the screen.
+  Future<void> pay({required String orderId, required String method, Future<void>? stage}) async {
     if (busy && _orderOf(_step) == orderId) return;
     final run = ++_run;
     _go(run, Starting(orderId));
     final pending = PendingPayment(orderId: orderId, method: method, requestKey: _newKey());
     await store.write(pending);
-    await _start(run, pending);
+    await _start(run, pending, stage: stage);
   }
 
   /// After the app was killed or the page reloaded: picks up where it stopped. Returns the order the
@@ -172,7 +174,7 @@ class PaymentFlow {
     await _steps.close();
   }
 
-  Future<void> _start(int run, PendingPayment pending, {bool openWindow = true}) async {
+  Future<void> _start(int run, PendingPayment pending, {bool openWindow = true, Future<void>? stage}) async {
     _go(run, Starting(pending.orderId));
     final payment = await _ask(
       run,
@@ -181,6 +183,10 @@ class PaymentFlow {
     );
     if (payment == null || run != _run) return;
     await store.write(pending.opened(payment.id));
+    if (stage != null) {
+      await stage;
+      if (run != _run) return;
+    }
     await _follow(run, payment, openWindow: openWindow);
   }
 

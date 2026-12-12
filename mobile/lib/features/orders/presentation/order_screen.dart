@@ -48,7 +48,8 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
     final loaded = ref.watch(orderProvider(widget.id));
     final step = ref.watch(paymentProvider);
 
-    final order = loaded.value;
+    // An order that has just been placed is already here: the bouquet stays on the screen without a gap.
+    final order = loaded.value ?? ref.read(ordersRepositoryProvider).seen(widget.id);
     if (order == null) {
       return SheetPage(
         stage: const SizedBox.expand(),
