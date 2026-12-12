@@ -6,6 +6,8 @@
 
 **Открыть:** [stemwick-demo.vercel.app](https://stemwick-demo.vercel.app). На широком экране рядом стоит проверка оплаты, с телефона она на [/lab](https://stemwick-demo.vercel.app/lab).
 
+**Видео, 3,5 минуты:** [walkthrough.mp4](https://stemwick-demo.vercel.app/walkthrough.mp4). **Как это устроено, 6 страниц:** [stemwick-note.pdf](https://stemwick-demo.vercel.app/stemwick-note.pdf).
+
 > Это демо. Бренд вымышлен, настоящих денег нет. По ссылке карту принимает симулятор: код для Stripe написан, но с тестовыми ключами ещё не проверен. СБП и VietQR тоже на симуляторах. Приложение не опубликовано в магазинах.
 
 ## Что внутри
