@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,6 +10,8 @@ import 'features/checkout/presentation/app_window.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Addresses without a "#", so that a link to an order or to the payment lab looks like one.
+  usePathUrlStrategy();
   final preferences = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(

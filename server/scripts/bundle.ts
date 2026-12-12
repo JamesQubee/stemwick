@@ -41,7 +41,7 @@ const policy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.stripe.com",
   "font-src 'self' data:",
-  "connect-src 'self' blob: https://api.stripe.com https://js.stripe.com",
+  "connect-src 'self' blob: https://api.stripe.com https://js.stripe.com https://*.supabase.co",
   "frame-src https://js.stripe.com https://hooks.stripe.com",
   "worker-src 'self' blob:",
   "frame-ancestors 'self'",

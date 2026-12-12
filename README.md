@@ -64,7 +64,7 @@ STRIPE_PUBLISHABLE_KEY=pk_test_…
 cd mobile
 flutter run                                   # эмулятор Android находит сервер сам
 flutter run --dart-define=API_URL=http://…    # другой адрес
-flutter build web --release                   # сервер отдаст сборку сам, вместе с «Проверкой оплаты»
+flutter build web --release --no-web-resources-cdn  # сервер отдаст сборку сам, вместе с «Проверкой оплаты»
 ```
 
 ## Проверки

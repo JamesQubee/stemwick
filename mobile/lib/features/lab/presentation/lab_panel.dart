@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/frame.dart';
 import '../../../app/theme.dart';
 import '../../../shared/rolling_text.dart';
 import '../../../shared/texts.dart';
@@ -266,13 +268,32 @@ class _Grow extends StatelessWidget {
 }
 
 /// The lab as a page of its own, for screens without room beside the app.
-class LabScreen extends StatelessWidget {
+/// The lab as a page of its own. Its address can be sent to somebody: on a wide screen it leads to the
+/// shop, because the panel already stands beside it.
+class LabScreen extends StatefulWidget {
   const LabScreen({super.key});
+
+  @override
+  State<LabScreen> createState() => _LabScreenState();
+}
+
+class _LabScreenState extends State<LabScreen> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!LabBeside.of(context)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _leave();
+    });
+  }
+
+  void _leave() => context.canPop() ? context.pop() : context.go('/');
 
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Palette.stage,
     appBar: AppBar(
+      leading: BackButton(onPressed: _leave),
       systemOverlayStyle: SystemUiOverlayStyle.light,
       backgroundColor: Palette.stage,
       surfaceTintColor: Colors.transparent,

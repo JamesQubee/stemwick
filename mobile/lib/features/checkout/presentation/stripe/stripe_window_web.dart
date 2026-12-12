@@ -61,7 +61,7 @@ class _PaymentElementSheetState extends State<_PaymentElementSheet> {
       await WebStripe.instance.confirmPaymentElement(
         ConfirmPaymentElementOptions(
           confirmParams: ConfirmPaymentParams(
-            return_url: Uri.base.resolve('/#/orders/${widget.payment.orderId}').toString(),
+            return_url: Uri.base.resolve('/orders/${widget.payment.orderId}').toString(),
           ),
           redirect: PaymentConfirmationRedirect.ifRequired,
         ),

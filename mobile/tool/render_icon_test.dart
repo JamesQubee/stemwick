@@ -6,7 +6,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stemwick/app/theme.dart';
-import 'package:stemwick/features/bouquet/presentation/flower_engine/scene.dart';
 import 'package:stemwick/features/bouquet/presentation/flower_engine/scene_painter.dart';
 import 'package:stemwick/features/bouquet/presentation/flower_engine/species_painter.dart';
 

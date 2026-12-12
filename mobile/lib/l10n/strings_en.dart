@@ -664,13 +664,7 @@ class StringsEn extends Strings {
 
   @override
   String seatsLeft(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n seats left',
-      one: '1 seat left',
-      zero: 'no seats left',
-    );
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n seats', one: '1 seat', zero: 'full');
     return '$_temp0';
   }
 

@@ -35,6 +35,7 @@ class MoneyCount extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Figure(value: '$orders', label: t.labOrders, color: Palette.onStage),

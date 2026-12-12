@@ -675,9 +675,9 @@ class StringsRu extends Strings {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'осталось $n мест',
-      few: 'осталось $n места',
-      one: 'осталось $n место',
+      other: '$n мест',
+      few: '$n места',
+      one: '$n место',
       zero: 'мест нет',
     );
     return '$_temp0';
@@ -762,7 +762,7 @@ class StringsRu extends Strings {
   String get labCharges => 'списаний';
 
   @override
-  String get labDifference => 'расхождение';
+  String get labDifference => 'разница';
 
   @override
   String get labScenarios => 'Аварии';

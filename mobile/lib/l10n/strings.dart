@@ -1280,7 +1280,7 @@ abstract class Strings {
   /// No description provided for @seatsLeft.
   ///
   /// In en, this message translates to:
-  /// **'{n, plural, =0{no seats left} =1{1 seat left} other{{n} seats left}}'**
+  /// **'{n, plural, =0{full} =1{1 seat} other{{n} seats}}'**
   String seatsLeft(int n);
 
   /// No description provided for @seatFree.

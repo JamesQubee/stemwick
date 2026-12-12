@@ -30,7 +30,7 @@ class _PrefsSession implements SessionStore {
   @override
   Future<String?> read() async => _prefs.getString(_key);
   @override
-  Future<void> write(String? token) => token == null ? _prefs.remove(_key) : _prefs.setString(_key, token);
+  Future<void> write(String? session) => session == null ? _prefs.remove(_key) : _prefs.setString(_key, session);
 }
 
 final apiProvider = Provider<Api>((ref) {

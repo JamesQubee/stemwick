@@ -368,7 +368,7 @@
   "classAboutSpring": "Two hours, eight guests, a bouquet to take home",
   "classAboutTable": "An hour and a half, six guests, a low arrangement",
   "classAboutWreath": "Two and a half hours, eight guests, dried flowers",
-  "seatsLeft": "{n, plural, =0{no seats left} =1{1 seat left} other{{n} seats left}}",
+  "seatsLeft": "{n, plural, =0{full} =1{1 seat} other{{n} seats}}",
   "@seatsLeft": {
     "placeholders": {
       "n": {
